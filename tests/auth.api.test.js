@@ -28,6 +28,33 @@ describe("API de autenticación y usuarios", () => {
     expect(response.body.user).not.toHaveProperty("passwordHash");
   });
 
+  it("devuelve un error 400 controlado si register o login no reciben cuerpo JSON", async () => {
+    const { app } = await createTestContext();
+
+    const register = await request(app).post("/api/auth/register");
+    const login = await request(app).post("/api/auth/login");
+
+    for (const response of [register, login]) {
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe("INVALID_REQUEST_BODY");
+    }
+  });
+
+  it("rechaza IDs no UUID en los endpoints de actividad y borrado de usuarios", async () => {
+    const { app, adminCredentials } = await createTestContext();
+    const admin = request.agent(app);
+    const login = await admin.post("/api/auth/login").send(adminCredentials);
+    expect(login.status).toBe(200);
+
+    const active = await admin.get("/api/users/no-es-uuid/active");
+    const deleted = await admin.delete("/api/users/no-es-uuid");
+
+    for (const response of [active, deleted]) {
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe("INVALID_USER_ID");
+    }
+  });
+
   it("mantiene la sesión después del login", async () => {
     const { app } = await createTestContext();
     const agent = request.agent(app);

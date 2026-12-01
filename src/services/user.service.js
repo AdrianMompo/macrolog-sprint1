@@ -2,6 +2,19 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { AppError } from "../utils/appError.js";
 import { normalizeEmail } from "../utils/email.js";
+import { normalizeUuid } from "../utils/uuid.js";
+
+function requireUserId(userId) {
+  const normalizedId = normalizeUuid(userId);
+  if (!normalizedId) {
+    throw new AppError(
+      "El identificador del usuario debe ser un UUID",
+      400,
+      "INVALID_USER_ID"
+    );
+  }
+  return normalizedId;
+}
 
 export class UserService {
   constructor(
@@ -177,8 +190,9 @@ export class UserService {
 
   async deleteUser(actorId, targetUserId) {
     const actor = await this.findActiveActor(actorId);
+    const normalizedTargetUserId = normalizeUuid(targetUserId);
 
-    if (actor.role !== "admin" && actor.id !== targetUserId) {
+    if (actor.role !== "admin" && actor.id !== normalizedTargetUserId) {
       throw new AppError(
         "No tienes permiso para eliminar este usuario",
         403,
@@ -186,6 +200,7 @@ export class UserService {
       );
     }
 
+    targetUserId = requireUserId(targetUserId);
     const targetUser = await this.findExistingUser(targetUserId);
 
     if (targetUser.deletedAt) {
@@ -233,6 +248,7 @@ export class UserService {
   }
 
   async findExistingUser(userId) {
+    userId = requireUserId(userId);
     const user = await this.userRepository.findById(userId);
 
     if (!user) {

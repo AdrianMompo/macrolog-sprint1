@@ -1,10 +1,22 @@
 import { Router } from "express";
 import { logger } from "../utils/logger.js";
+import { AppError } from "../utils/appError.js";
 import { createResendRateLimiter } from "../middleware/resendRateLimit.middleware.js";
 
 const asyncHandler = (handler) => (request, response, next) => {
   Promise.resolve(handler(request, response, next)).catch(next);
 };
+
+function requireObjectBody(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new AppError(
+      "El cuerpo de la petición debe ser un objeto JSON",
+      400,
+      "INVALID_REQUEST_BODY"
+    );
+  }
+  return body;
+}
 
 function regenerateSession(request) {
   return new Promise((resolve, reject) => {
@@ -40,9 +52,10 @@ export function createAuthRouter({ userService }) {
   router.post(
     "/register",
     asyncHandler(async (request, response) => {
+      const body = requireObjectBody(request.body);
       const user = await userService.register({
-        email: request.body.email,
-        password: request.body.password
+        email: body.email,
+        password: body.password
       });
 
       logger.info("user.registered", {
@@ -75,9 +88,10 @@ export function createAuthRouter({ userService }) {
   router.post(
     "/login",
     asyncHandler(async (request, response) => {
+      const body = requireObjectBody(request.body);
       const user = await userService.authenticate({
-        email: request.body.email,
-        password: request.body.password
+        email: body.email,
+        password: body.password
       });
 
       await regenerateSession(request);

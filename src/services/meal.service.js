@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { AppError } from "../utils/appError.js";
+import { normalizeUuid } from "../utils/uuid.js";
 
 const MEAL_FIELDS = ["name", "calories", "proteinGrams", "mealDate"];
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function invalidData(message) {
   return new AppError(message, 400, "INVALID_MEAL_DATA");
@@ -70,10 +70,11 @@ function validateMeal(data, partial = false) {
 }
 
 function validateId(id) {
-  if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
+  const normalizedId = normalizeUuid(id);
+  if (!normalizedId) {
     throw invalidData("El identificador de la comida debe ser un UUID");
   }
-  return id.toLowerCase();
+  return normalizedId;
 }
 
 function mealNotFound() {
