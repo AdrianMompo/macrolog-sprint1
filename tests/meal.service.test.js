@@ -38,6 +38,24 @@ describe("MealService: validaciones de dominio y aislamiento", () => {
     expect(updated.name).toBe("Cena ligera");
   });
 
+  it("acepta un nombre de exactamente 100 caracteres", async () => {
+    const { userService, mealService } = await createTestContext();
+    const user = await userService.register({ email: "nombre-limite@example.com", password: "Usuario1234" });
+
+    const meal = await mealService.create(user.id, { ...baseMeal, name: "a".repeat(100) });
+
+    expect(meal.name).toBe("a".repeat(100));
+  });
+
+  it("acepta proteínas con exactamente dos decimales", async () => {
+    const { userService, mealService } = await createTestContext();
+    const user = await userService.register({ email: "proteinas-limite@example.com", password: "Usuario1234" });
+
+    const meal = await mealService.create(user.id, { ...baseMeal, proteinGrams: 12.34 });
+
+    expect(meal.proteinGrams).toBe(12.34);
+  });
+
   it.each([
     ["nombre solo espacios", { ...baseMeal, name: "   " }],
     ["nombre mayor de 100 caracteres", { ...baseMeal, name: "a".repeat(101) }],
@@ -57,17 +75,35 @@ describe("MealService: validaciones de dominio y aislamiento", () => {
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_MEAL_DATA" });
   });
 
-  it("rechaza fechas inválidas en listByDate y actualizaciones vacías o con UUID inválido", async () => {
+  it("rechaza fechas inválidas en listByDate", async () => {
+    const { userService, mealService } = await createTestContext();
+    const user = await userService.register({ email: "fecha-invalida@example.com", password: "Usuario1234" });
+
+    await expect(mealService.listByDate(user.id, "2026-02-29"))
+      .rejects.toMatchObject({ statusCode: 400, code: "INVALID_MEAL_DATA" });
+  });
+
+  it("rechaza actualizaciones vacías", async () => {
     const { userService, mealService } = await createTestContext();
     const user = await userService.register({ email: "ids@example.com", password: "Usuario1234" });
     const meal = await mealService.create(user.id, baseMeal);
 
-    await expect(mealService.listByDate(user.id, "2026-02-29"))
-      .rejects.toMatchObject({ statusCode: 400, code: "INVALID_MEAL_DATA" });
     await expect(mealService.update(user.id, meal.id, {}))
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_MEAL_DATA" });
+  });
+
+  it("rechaza UUID inválido en update", async () => {
+    const { userService, mealService } = await createTestContext();
+    const user = await userService.register({ email: "update-invalido@example.com", password: "Usuario1234" });
+
     await expect(mealService.update(user.id, "no-es-uuid", { calories: 400 }))
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_MEAL_DATA" });
+  });
+
+  it("rechaza UUID inválido en delete", async () => {
+    const { userService, mealService } = await createTestContext();
+    const user = await userService.register({ email: "delete-invalido@example.com", password: "Usuario1234" });
+
     await expect(mealService.delete(user.id, "no-es-uuid"))
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_MEAL_DATA" });
   });
@@ -84,7 +120,15 @@ describe("MealService: validaciones de dominio y aislamiento", () => {
       .rejects.toMatchObject({ statusCode: 404, code: "MEAL_NOT_FOUND" });
     await expect(mealService.delete(owner.id, "00000000-0000-4000-8000-000000000000"))
       .rejects.toMatchObject({ statusCode: 404, code: "MEAL_NOT_FOUND" });
+  });
+
+  it("solo lista las comidas del usuario indicado", async () => {
+    const { userService, mealService } = await createTestContext();
+    const owner = await userService.register({ email: "owner@example.com", password: "Usuario1234" });
+    const other = await userService.register({ email: "other@example.com", password: "Usuario1234" });
+    const meal = await mealService.create(owner.id, baseMeal);
 
     expect(await mealService.listByDate(owner.id, baseMeal.mealDate)).toEqual([meal]);
+    expect(await mealService.listByDate(other.id, baseMeal.mealDate)).toEqual([]);
   });
 });
