@@ -69,7 +69,8 @@ export function createAuthRouter({ userService }) {
   router.post(
     "/confirm",
     asyncHandler(async (request, response) => {
-      const user = await userService.confirmAccount(request.body?.token);
+      const body = requireObjectBody(request.body);
+      const user = await userService.confirmAccount(body.token);
       response.status(200).json({ user });
     })
   );
@@ -78,7 +79,8 @@ export function createAuthRouter({ userService }) {
     "/resend-confirmation",
     resendRateLimiter,
     asyncHandler(async (request, response) => {
-      await userService.resendConfirmation(request.body?.email);
+      const body = requireObjectBody(request.body);
+      await userService.resendConfirmation(body.email);
       response.status(202).json({
         message: "Si la cuenta está pendiente y puede recibir otro correo, enviaremos un enlace de confirmación."
       });
