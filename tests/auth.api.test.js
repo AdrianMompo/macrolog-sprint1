@@ -28,6 +28,33 @@ describe("API de autenticación y usuarios", () => {
     expect(response.body.user).not.toHaveProperty("passwordHash");
   });
 
+  it("devuelve un error 400 controlado si register o login no reciben cuerpo JSON", async () => {
+    const { app } = await createTestContext();
+
+    const register = await request(app).post("/api/auth/register");
+    const login = await request(app).post("/api/auth/login");
+
+    for (const response of [register, login]) {
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe("INVALID_REQUEST_BODY");
+    }
+  });
+
+  it("rechaza IDs no UUID en los endpoints de actividad y borrado de usuarios", async () => {
+    const { app, adminCredentials } = await createTestContext();
+    const admin = request.agent(app);
+    const login = await admin.post("/api/auth/login").send(adminCredentials);
+    expect(login.status).toBe(200);
+
+    const active = await admin.get("/api/users/no-es-uuid/active");
+    const deleted = await admin.delete("/api/users/no-es-uuid");
+
+    for (const response of [active, deleted]) {
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe("INVALID_USER_ID");
+    }
+  });
+
   it("mantiene la sesión después del login", async () => {
     const { app } = await createTestContext();
     const agent = request.agent(app);
@@ -305,6 +332,55 @@ describe("API RF-02: registro, confirmación y reenvío", () => {
   const generic = {
     message: "Si la cuenta está pendiente y puede recibir otro correo, enviaremos un enlace de confirmación."
   };
+
+  describe.each([
+    ["confirm", "confirmAccount"],
+    ["resend-confirmation", "resendConfirmation"]
+  ])("validación del cuerpo de POST /%s", (endpoint, method) => {
+    it.each([undefined, "[]", '[{"token":"ignored","email":"ignored@example.com"}]'])(
+      "rechaza el cuerpo ausente o array: %s antes de invocar el servicio", async (body) => {
+        const { app, userService } = await createTestContext({ requireEmailConfirmation: true });
+        const service = vi.spyOn(userService, method);
+        const pending = request(app).post(`/api/auth/${endpoint}`);
+        if (body !== undefined) pending.set("Content-Type", "application/json").send(body);
+        const response = await pending;
+
+        expect(response.status).toBe(400);
+        expect(response.body.error.code).toBe("INVALID_REQUEST_BODY");
+        expect(service).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(["null", "123", "true", '"text"'])(
+      "conserva el rechazo del parser JSON para %s", async (body) => {
+        const { app, userService } = await createTestContext({ requireEmailConfirmation: true });
+        const service = vi.spyOn(userService, method);
+        const response = await request(app).post(`/api/auth/${endpoint}`)
+          .set("Content-Type", "application/json").send(body);
+
+        // express.json() usa strict: true y rechaza estos valores antes de la ruta.
+        expect(response.status).toBe(400);
+        expect(response.body.error.message).toMatch(/Unexpected token/);
+        expect(response.body.error).not.toHaveProperty("code");
+        expect(service).not.toHaveBeenCalled();
+      }
+    );
+
+    it("conserva la validación específica cuando el objeto no contiene el campo requerido", async () => {
+      const { app, userService } = await createTestContext({ requireEmailConfirmation: true });
+      const service = vi.spyOn(userService, method);
+      const response = await request(app).post(`/api/auth/${endpoint}`).send({});
+
+      expect(service).toHaveBeenCalledExactlyOnceWith(undefined);
+      if (endpoint === "confirm") {
+        expect(response.status).toBe(400);
+        expect(response.body.error.code).toBe("INVALID_CONFIRMATION_TOKEN");
+      } else {
+        expect(response.status).toBe(202);
+        expect(response.body).toEqual(generic);
+      }
+    });
+  });
 
   it("registra pendiente, confirma sin sesión y solo después permite login; ignora cabeceras para el enlace", async () => {
     const { app, sentEmails, sessionStore } = await createTestContext({ requireEmailConfirmation: true });
