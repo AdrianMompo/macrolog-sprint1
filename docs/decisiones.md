@@ -1,11 +1,11 @@
 ---
 type: Decisiones
-title: Decisiones técnicas de MacroLog en los Sprints 1 y 2
-description: Decisiones del Sprint 1 y decisiones aprobadas para RF-02 en el Sprint 2, con motivaciones pendientes de aportar.
-timestamp: 2026-11-05
+title: Decisiones técnicas de MacroLog
+description: Decisiones de los Sprints 1 y 2 y seguimiento de revisiones del Sprint 3.
+timestamp: 2026-12-09
 ---
 
-# Decisiones de MacroLog · Sprints 1 y 2
+# Decisiones de MacroLog
 
 Este registro reconstruye elecciones presentes en el código y el historial de `ddbe86b`. No afirma que existiera previamente un registro formal de decisiones. «Vigente» se refiere a la base documentada. Las finalidades declaradas en PR se citan como tales; las razones personales no documentadas quedan para el alumno.
 
@@ -87,3 +87,15 @@ Las decisiones D-10 y D-11 corresponden a RF-02 en el Sprint 2 y están expresam
 - Qué: mantener HTTP 409 EMAIL_ALREADY_EXISTS al intentar registrar un correo existente. El endpoint de reenvío de confirmación utilizará una respuesta genérica y solo enviará un nuevo enlace cuando la cuenta esté pendiente.
 - Por qué: TODO(alumno): ¿Por qué decidiste mantener el 409 durante el registro y utilizar una respuesta genérica en el reenvío?
 - Estado: vigente.
+
+## D-12 · Validación compartida de UUID y cuerpos de autenticación
+
+- Qué: normalizar UUID antes de consultar usuarios y comprobar que los POST de autenticación reciben un objeto JSON.
+- Por qué: evitar errores internos con identificadores inválidos o cuerpos ausentes. Se acepta la revisión de Fernan196 para extender la comprobación a confirmación y reenvío.
+- Estado: integrado mediante el PR #21 el 9 de diciembre de 2026. SHA, pruebas, CI y respuesta en el [seguimiento del Sprint 3](sprint-3.md#pr-21--validación-de-uuid-y-cuerpos-de-autenticación).
+
+## D-13 · Pruebas independientes de límites y aislamiento de MealService
+
+- Qué: integrar las pruebas de AAGS21 y las correcciones a las revisiones de Rizzzoos y Samuuell18. Se adaptan los límites a dos tests para distinguir sus fallos y se añade aislamiento en listByDate.
+- Por qué: comprobar los valores que deben aceptarse y detectar si otro usuario recibe comidas ajenas. Tres mutaciones aisladas confirmaron que los tests fallan al introducir esos errores.
+- Estado: integrado mediante el PR #19 el 9 de diciembre de 2026. Hilos, SHA, pruebas y CI en el [seguimiento del Sprint 3](sprint-3.md#pr-19--pruebas-de-mealservice).
