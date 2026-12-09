@@ -1,10 +1,22 @@
 import { Router } from "express";
 import { logger } from "../utils/logger.js";
+import { AppError } from "../utils/appError.js";
 import { createResendRateLimiter } from "../middleware/resendRateLimit.middleware.js";
 
 const asyncHandler = (handler) => (request, response, next) => {
   Promise.resolve(handler(request, response, next)).catch(next);
 };
+
+function requireObjectBody(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new AppError(
+      "El cuerpo de la petición debe ser un objeto JSON",
+      400,
+      "INVALID_REQUEST_BODY"
+    );
+  }
+  return body;
+}
 
 function regenerateSession(request) {
   return new Promise((resolve, reject) => {
@@ -40,9 +52,10 @@ export function createAuthRouter({ userService }) {
   router.post(
     "/register",
     asyncHandler(async (request, response) => {
+      const body = requireObjectBody(request.body);
       const user = await userService.register({
-        email: request.body.email,
-        password: request.body.password
+        email: body.email,
+        password: body.password
       });
 
       logger.info("user.registered", {
@@ -56,7 +69,8 @@ export function createAuthRouter({ userService }) {
   router.post(
     "/confirm",
     asyncHandler(async (request, response) => {
-      const user = await userService.confirmAccount(request.body?.token);
+      const body = requireObjectBody(request.body);
+      const user = await userService.confirmAccount(body.token);
       response.status(200).json({ user });
     })
   );
@@ -65,7 +79,8 @@ export function createAuthRouter({ userService }) {
     "/resend-confirmation",
     resendRateLimiter,
     asyncHandler(async (request, response) => {
-      await userService.resendConfirmation(request.body?.email);
+      const body = requireObjectBody(request.body);
+      await userService.resendConfirmation(body.email);
       response.status(202).json({
         message: "Si la cuenta está pendiente y puede recibir otro correo, enviaremos un enlace de confirmación."
       });
@@ -75,9 +90,10 @@ export function createAuthRouter({ userService }) {
   router.post(
     "/login",
     asyncHandler(async (request, response) => {
+      const body = requireObjectBody(request.body);
       const user = await userService.authenticate({
-        email: request.body.email,
-        password: request.body.password
+        email: body.email,
+        password: body.password
       });
 
       await regenerateSession(request);

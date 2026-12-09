@@ -167,6 +167,34 @@ describe("UserService", () => {
     expect(deletedUser.active).toBe(false);
   });
 
+  it("rechaza IDs de usuario que no son UUID antes de consultar el repositorio", async () => {
+    const findById = vi.spyOn(repository, "findById");
+
+    await expect(service.isUserActive(admin.id, "no-es-uuid")).rejects.toMatchObject({
+      statusCode: 400,
+      code: "INVALID_USER_ID"
+    });
+    expect(findById).toHaveBeenCalledTimes(1); // Solo se consulta al administrador.
+
+    findById.mockClear();
+    await expect(service.deleteUser(admin.id, "no-es-uuid")).rejects.toMatchObject({
+      statusCode: 400,
+      code: "INVALID_USER_ID"
+    });
+    expect(findById).toHaveBeenCalledTimes(1); // No se envía el ID inválido al repositorio.
+  });
+
+  it("normaliza UUID válidos en mayúsculas al consultar y eliminar usuarios", async () => {
+    const user = await service.register({
+      email: "uuid@example.com",
+      password: USER_PASSWORD
+    });
+
+    expect(await service.isUserActive(admin.id, user.id.toUpperCase())).toBe(true);
+    const deleted = await service.deleteUser(admin.id, user.id.toUpperCase());
+    expect(deleted.status).toBe("deleted");
+  });
+
   it("permite al administrador consultar y eliminar usuarios", async () => {
     const user = await service.register({
       email: "persona@example.com",
