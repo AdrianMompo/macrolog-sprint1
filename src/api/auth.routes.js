@@ -155,9 +155,12 @@ export function createAuthRouter({ userService }) {
     "/logout",
     asyncHandler(async (request, response) => {
       const userId = request.session?.userId;
+      const { path, domain, httpOnly, secure, sameSite } = request.session.cookie;
 
       await destroySession(request);
-      response.clearCookie("macrolog.sid");
+      response.clearCookie("macrolog.sid", {
+        path, domain, httpOnly, secure, sameSite
+      });
 
       logger.info("user.logged_out", { userId });
 
