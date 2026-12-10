@@ -298,30 +298,54 @@ describe("API de autenticación y usuarios", () => {
     expect(response.body.users).toHaveLength(2);
   });
 
-  it("el logout invalida la sesión", async () => {
-    const { app } = await createTestContext();
-    const agent = request.agent(app);
+  it.each([false, true])(
+    "el logout invalida la sesión y borra la cookie con sus mismos atributos (producción: %s)",
+    async (isProduction) => {
+      const { app, sessionStore } = await createTestContext({ isProduction });
+      const registered = await request(app)
+        .post("/api/auth/register")
+        .set("X-Forwarded-Proto", "https")
+        .send({ email: USER_EMAIL, password: USER_PASSWORD });
+      const login = await request(app)
+        .post("/api/auth/login")
+        .set("X-Forwarded-Proto", "https")
+        .send({ email: USER_EMAIL, password: USER_PASSWORD });
+      const originalCookie = login.headers["set-cookie"]
+        .find((cookie) => cookie.startsWith("macrolog.sid="))
+        .split(";")[0];
+      const sessions = await promisify(sessionStore.all.bind(sessionStore))();
+      const sessionId = Object.keys(sessions).find((id) => sessions[id].userId === registered.body.user.id);
+      expect(sessionId).toBeDefined();
 
-    await agent
-      .post("/api/auth/register")
-      .send({
-        email: USER_EMAIL,
-        password: USER_PASSWORD
-      });
+      const logoutResponse = await request(app)
+        .post("/api/auth/logout")
+        .set("X-Forwarded-Proto", "https")
+        .set("Cookie", originalCookie);
+      const clearedCookie = logoutResponse.headers["set-cookie"].find((cookie) =>
+        cookie.startsWith("macrolog.sid=")
+      );
 
-    await agent
-      .post("/api/auth/login")
-      .send({
-        email: USER_EMAIL,
-        password: USER_PASSWORD
-      });
+      expect(logoutResponse.status).toBe(204);
+      expect(clearedCookie).toBeDefined();
+      expect(clearedCookie).toMatch(/^macrolog\.sid=;/);
+      expect(clearedCookie).toContain("Path=/");
+      expect(clearedCookie).toContain("HttpOnly");
+      expect(clearedCookie).toContain("SameSite=Lax");
+      expect(clearedCookie.includes("Secure")).toBe(isProduction);
+      expect(clearedCookie).not.toContain("Max-Age=");
+      const expires = /Expires=([^;]+)/.exec(clearedCookie);
+      expect(expires).not.toBeNull();
+      expect(new Date(expires[1]).getTime()).toBeLessThan(Date.now());
+      expect(await promisify(sessionStore.get.bind(sessionStore))(sessionId)).toBeUndefined();
 
-    const logoutResponse = await agent.post("/api/auth/logout");
-    const protectedResponse = await agent.get("/api/users");
-
-    expect(logoutResponse.status).toBe(204);
-    expect(protectedResponse.status).toBe(401);
-  });
+      // La cookie antigua ya no da acceso.
+      const replay = await request(app)
+        .get("/api/users")
+        .set("X-Forwarded-Proto", "https")
+        .set("Cookie", originalCookie);
+      expect(replay.status).toBe(401);
+    }
+  );
 });
 
 describe("API RF-02: registro, confirmación y reenvío", () => {
