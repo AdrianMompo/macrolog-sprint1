@@ -105,7 +105,7 @@ Las decisiones D-10 y D-11 corresponden a RF-02 en el Sprint 2 y están expresam
 - Qué: aceptar la corrección del [PR #22 de DanielPozM](https://github.com/AdrianMompo/macrolog-sprint1/pull/22), que reutiliza los atributos de la cookie después de esperar a la destrucción de la sesión.
 - Por qué: mantener coherencia con la configuración de sesión y la invalidación de `/session`. La base ya destruía la sesión y usaba la ruta `/`; la ausencia de otros atributos no demuestra por sí sola un fallo de borrado en el navegador ni una sesión reutilizable.
 - Revisión de VelaElDios: se mantiene el acceso directo a la cookie porque el middleware de sesión precede al router; un guard solo en esa lectura no cubriría la ausencia del middleware. El helper y la constante compartida son una mejora razonable de mantenimiento, pero quedan fuera del arreglo. Una eventual extracción debe evitar importar `app.js` desde el router, lo que crearía una dependencia circular.
-- Estado: aceptado técnicamente, pendiente de integración. [Respuesta y pruebas](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#issuecomment-7580951250); [CI del HEAD](https://github.com/AdrianMompo/macrolog-sprint1/actions/runs/48353994978) satisfactorio. No se ha fusionado en esta tanda.
+- Estado: integrado en `main` mediante el [merge `93b0f7d`](https://github.com/AdrianMompo/macrolog-sprint1/commit/93b0f7d6c1c640928e0f10ff308302698175f83b), tras la aprobación de VelaElDios y el [CI del HEAD](https://github.com/AdrianMompo/macrolog-sprint1/actions/runs/48353994978) satisfactorio. [Respuesta del mantenedor](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#issuecomment-7580951250).
 
 ## D-15 · README reproducible y configuración privada
 

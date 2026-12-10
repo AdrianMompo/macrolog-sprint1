@@ -44,12 +44,12 @@ La suite usa memoria y dobles de repositorio, incluidos los tests del adaptador 
 
 ## Cierre como autor — 10 de diciembre de 2026
 
-La tanda final atiende el PR #22, las issues #14 y #17 y Discussion #16. No añade aportaciones externas ni recalcula la auditoría del Sprint. Se conservan las motivaciones personales marcadas como `TODO(alumno)`. No se realizan merges ni despliegues.
+La tanda final atiende el PR #22, las issues #14 y #17 y Discussion #16. No añade aportaciones externas ni recalcula la auditoría del Sprint. Se conservan las motivaciones personales marcadas como `TODO(alumno)`. Se ha integrado #22 tras revisión y CI verde; no se ha realizado ningún despliegue manual.
 
 ### PR #22 — atributos de cookie y destrucción de sesión
 
 - [PR de DanielPozM](https://github.com/AdrianMompo/macrolog-sprint1/pull/22). Base: `9ab5e9719966217e0263e148e611691e6b1766ee`; HEAD: `f7e7f86f74b1d7f39609323a393a5a948ea17478`. El diff completo modifica únicamente la ruta de logout y su prueba.
-- Decisión: aceptar técnicamente el cambio, pendiente de integración. [Respuesta del mantenedor](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#issuecomment-7580951250).
+- Decisión: aceptar e integrar el cambio después de la review y del CI verde. [Respuesta del mantenedor](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#issuecomment-7580951250).
 - La ruta espera a `destroySession` antes de limpiar la cookie. El cambio conserva `path`, `domain`, `httpOnly`, `secure` y `sameSite`, sin copiar `maxAge` ni la fecha de expiración original.
 - Se precisa el alcance del defecto: la base ya destruye la sesión. En la configuración actual, tanto la cookie de login como la cabecera anterior usan `/` y no se fija dominio. Según el [modelo de almacenamiento de RFC 6265](https://www.rfc-editor.org/rfc/rfc6265#section-5.3), la identidad depende de nombre, dominio y ruta. La ausencia de los otros atributos no demuestra por sí sola que el navegador conservara la cookie o que la sesión siguiera autorizada.
 - [Review de VelaElDios](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#pullrequestreview-6268820825): ambas sugerencias no bloqueantes se contestan individualmente. Se mantiene la lectura directa de la cookie por el contrato del middleware; un guard solo ahí no resolvería una sesión ausente. El helper y la constante compartida se consideran una mejora de mantenimiento fuera de este arreglo, sin comprometer una tarea ni una fecha. Una extracción debería usar un módulo independiente para evitar un ciclo entre `app.js` y el router.
@@ -75,7 +75,7 @@ Se acepta la [propuesta de Rizzzoos](https://github.com/AdrianMompo/macrolog-spr
 
 La portada y `/api/health` del despliegue respondieron con HTTP 200 durante esta tanda. Se comprobaron `Copy-Item .env.example .env`, el generador de secreto, `npm ci`, `npm start` y `npm run dev`. Ambos arranques locales respondieron a salud, login y consulta de sesión con PostgreSQL **17.12 real y TLS**, en una base temporal de loopback y con correo desactivado; la cuenta creada en el primer arranque permitió login en el segundo. Los procesos se detuvieron y se retiró el `.env` temporal. Esta comprobación de arranque es independiente de las pruebas en memoria del PR #22.
 
-En la rama documental basada en `9ab5e97`, `npm test` pasa **515 pruebas** y el comando limitado a autenticación y MealService pasa **92**. La diferencia respecto a #22 se debe a que esta rama no integra el test parametrizado del logout. Los cambios se proponen mediante una rama y un PR hacia `main`, sin integración automática.
+La primera versión de la rama documental, basada en `9ab5e97`, pasó **515 pruebas** y 92 pruebas específicas. Después se ha incorporado la base de `main` que ya incluye #22, con su regresión de logout. La versión actual requiere comprobar el CI de su nuevo HEAD; el PR permanece abierto para revisión.
 
 ### Issue #17 — decisión del autor
 
@@ -98,6 +98,6 @@ La selección de entrega contiene tres aportaciones de distinto tipo y de tres p
 
 La respuesta a la issue #17 queda publicada como decisión de producto no bloqueante. La respuesta a Discussion #16 y la documentación de la issue #14 están recogidas en esta tanda.
 
-Los PR de MacroLog #22 y #23 permanecen abiertos. #22 tiene aprobación de VelaElDios y CI satisfactorio; #23 tiene CI satisfactorio y la etiqueta `se-busca-revisión`. No se fusionan ni se despliega desde esta tanda. Los CI originales de PATRIK #29 y SplitMate #45 continúan en `action_required`, sin trabajos ejecutados; dependen de aprobación de sus mantenedores.
+MacroLog #22 se ha integrado mediante el [merge `93b0f7d`](https://github.com/AdrianMompo/macrolog-sprint1/commit/93b0f7d6c1c640928e0f10ff308302698175f83b), tras la aprobación de VelaElDios y CI verde. #23 sigue abierto, con etiqueta `se-busca-revisión`, actualizado sobre `main` y pendiente de revisión de un compañero o del plazo de 48 horas previsto en la guía. No se ha realizado ningún despliegue manual. Los CI originales de PATRIK #29 y SplitMate #45 continúan en `action_required`, sin trabajos ejecutados; dependen de aprobación de sus mantenedores.
 
 El documento de tres aportaciones se entrega por separado. Esta documentación no convierte las respuestas, merges ni seguimientos en aportaciones puntuables adicionales.
