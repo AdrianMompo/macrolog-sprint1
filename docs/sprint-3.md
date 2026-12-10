@@ -77,12 +77,27 @@ La portada y `/api/health` del despliegue respondieron con HTTP 200 durante esta
 
 En la rama documental basada en `9ab5e97`, `npm test` pasa **515 pruebas** y el comando limitado a autenticación y MealService pasa **92**. La diferencia respecto a #22 se debe a que esta rama no integra el test parametrizado del logout. Los cambios se proponen mediante una rama y un PR hacia `main`, sin integración automática.
 
-### Issue #17 — propuesta pendiente de aprobación
+### Issue #17 — decisión del autor
 
 Se analiza la [propuesta de Samuuell18](https://github.com/AdrianMompo/macrolog-sprint1/issues/17). La validación actual admite 100 kcal con 50 g de proteína; se comprobó en memoria tanto en creación como mediante PATCH parcial. Esto confirma la ausencia de comparación cruzada, sin demostrar una infracción de un requisito acordado.
 
-No se ha encontrado un requisito que fije la regla o la tolerancia nutricional. Se prepara para aprobación del autor una propuesta breve de aviso informativo que permita guardar, considerando redondeos y los valores completos durante la edición. No se fija un umbral, se modifica la API ni se publica una respuesta que dé esa decisión por acordada. El rechazo con HTTP 400 no se adopta. Véase D-16 en [decisiones](decisiones.md).
+Se ha respondido en [la issue #17](https://github.com/AdrianMompo/macrolog-sprint1/issues/17#issuecomment-7581317293): la opción preferida es un aviso no bloqueante en el formulario. No se adopta un rechazo HTTP 400 ni un umbral rígido, porque los valores nutricionales pueden estar redondeados. Antes de implementar habría que acordar un margen con ejemplos y comparar los valores efectivos al editar, también con PATCH parcial. La mejora queda abierta, sin cambio de API ni compromiso de fecha. Véase D-16 en [decisiones](decisiones.md).
 
 ### Discussion #16 — objetivos y barras semanales
 
 [Respuesta a JoseManuelR2](https://github.com/AdrianMompo/macrolog-sprint1/discussions/16#discussioncomment-20285225). Se valora el encaje de un resumen semanal, pero se deja abierta la elección entre suma semanal y media diaria, el intervalo y el tratamiento de días sin registros. La barra no debería ocultar el total real al superar el objetivo. Se pide concretar qué comparación sería útil; no se promete funcionalidad ni plazo.
+
+
+## Cierre del Sprint 3 — 10 de diciembre de 2026
+
+La selección de entrega contiene tres aportaciones de distinto tipo y de tres proyectos:
+
+1. [AAGS21 #11 — PR de aislamiento de SQLite en Vitest](https://github.com/AAGS21/mi-proyecto-sprint1/pull/11). Integrado en `main`, con dos aprobaciones y CI satisfactorio en el merge.
+2. [Procesos2627 #49 — review sobre valoraciones únicas e integridad de comentarios](https://github.com/777alvertooo/Procesos2627/pull/49#pullrequestreview-6240237980). La corrección asociada se incorporó mediante #50 a la rama de #49; el mantenedor integró el conjunto en `main` y el CI del merge pasó.
+3. [Brote #6 — suggested change para recargar las tareas después de la limpieza](https://github.com/MariaMartinez128/Brote/pull/6#discussion_r4757957963). La sugerencia está publicada y anclada; el PR sigue abierto y su CI requiere aprobación, por lo que no se afirma que esté integrada.
+
+La respuesta a la issue #17 queda publicada como decisión de producto no bloqueante. La respuesta a Discussion #16 y la documentación de la issue #14 están recogidas en esta tanda.
+
+Los PR de MacroLog #22 y #23 permanecen abiertos. #22 tiene aprobación de VelaElDios y CI satisfactorio; #23 tiene CI satisfactorio y la etiqueta `se-busca-revisión`. No se fusionan ni se despliega desde esta tanda. Los CI originales de PATRIK #29 y SplitMate #45 continúan en `action_required`, sin trabajos ejecutados; dependen de aprobación de sus mantenedores.
+
+El documento de tres aportaciones se entrega por separado. Esta documentación no convierte las respuestas, merges ni seguimientos en aportaciones puntuables adicionales.
