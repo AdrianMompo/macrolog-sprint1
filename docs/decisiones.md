@@ -111,7 +111,8 @@ Las decisiones D-10 y D-11 corresponden a RF-02 en el Sprint 2 y están expresam
 
 - Qué: aceptar la [issue #14 de Rizzzoos](https://github.com/AdrianMompo/macrolog-sprint1/issues/14) y documentar URL, tecnologías, capas, instalación, variables, arranque y pruebas en el [README](../README.md).
 - Por qué: el README anterior no permitía preparar el entorno. En particular, el arranque normal exige PostgreSQL con TLS y no utiliza los repositorios en memoria de las pruebas. La configuración de correo se distingue del modo local sin envíos.
-- Estado: cambio propuesto en la rama documental para revisión mediante PR. Las credenciales y las motivaciones personales todavía no aportadas no forman parte del cambio.
+- Revisión de Luis-Lorenzo en #23: propone añadir `sslmode=require`. Se conserva la URL sin ese parámetro y se explica su precedencia. Con `pg` 8.23.1 y `pg-connection-string` 2.14.1 se comprobó sin conectar a una base que el parámetro sustituye el objeto SSL del pool y cambia la validación del certificado. TLS ya está activado en `src/config/database.js`.
+- Estado: documentación revisada en #23, preparada para integrar tras CI. La comprobación de opciones del cliente no acredita una conexión PostgreSQL nueva.
 
 ## D-16 · Aviso no bloqueante de coherencia nutricional
 
