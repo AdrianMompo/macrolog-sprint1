@@ -113,11 +113,12 @@ Las decisiones D-10 y D-11 corresponden a RF-02 en el Sprint 2 y están expresam
 - Por qué: el README anterior no permitía preparar el entorno. En particular, el arranque normal exige PostgreSQL con TLS y no utiliza los repositorios en memoria de las pruebas. La configuración de correo se distingue del modo local sin envíos.
 - Estado: cambio propuesto en la rama documental para revisión mediante PR. Las credenciales y las motivaciones personales todavía no aportadas no forman parte del cambio.
 
-## D-16 · Análisis de coherencia nutricional, pendiente de decisión
+## D-16 · Aviso no bloqueante de coherencia nutricional
 
 - Aportación: [issue #17 de Samuuell18](https://github.com/AdrianMompo/macrolog-sprint1/issues/17). Propone comparar calorías y proteínas y ofrece tanto rechazo en servidor como aviso en el cliente.
-- Evidencia: `MealService` valida los campos por separado y admite PATCH parcial. No se ha localizado un requisito acordado que establezca esa comparación ni su tolerancia. La aceptación actual de una combinación llamativa acredita el comportamiento, sin demostrar incumplimiento del contrato.
-- Estado: propuesta breve de aviso no bloqueante preparada para aprobación del autor. No se ha adoptado un umbral, modificado la API ni publicado una respuesta que presente esa regla como acordada. El análisis considera redondeos y el estado completo en edición; no compromete implementación ni plazo.
+- Evidencia: `MealService` valida los campos por separado y admite PATCH parcial. La aceptación de 100 kcal con 50 g de proteína se comprobó en memoria, tanto en creación como en actualización parcial. Esto acredita la ausencia de comparación cruzada, pero no demuestra incumplimiento de un requisito acordado.
+- Decisión comunicada en [la respuesta a la issue](https://github.com/AdrianMompo/macrolog-sprint1/issues/17#issuecomment-7581317293): preferir un aviso informativo en el formulario que permita guardar. No se adopta un rechazo HTTP 400 ni un umbral rígido, porque los valores nutricionales pueden estar redondeados. Antes de implementar habría que acordar un margen con ejemplos y comparar los valores efectivos al editar, también cuando el PATCH solo incluya uno de los campos.
+- Estado: mejora futura, sin cambio de API ni compromiso de implementación o fecha.
 
 ## D-17 · Objetivos semanales como propuesta abierta
 
