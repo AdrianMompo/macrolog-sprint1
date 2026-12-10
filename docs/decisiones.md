@@ -2,7 +2,7 @@
 type: Decisiones
 title: Decisiones técnicas de MacroLog
 description: Decisiones de los Sprints 1 y 2 y seguimiento de revisiones del Sprint 3.
-timestamp: 2026-12-09
+timestamp: 2026-12-10
 ---
 
 # Decisiones de MacroLog
@@ -99,3 +99,28 @@ Las decisiones D-10 y D-11 corresponden a RF-02 en el Sprint 2 y están expresam
 - Qué: integrar las pruebas de AAGS21 y las correcciones a las revisiones de Rizzzoos y Samuuell18. Se adaptan los límites a dos tests para distinguir sus fallos y se añade aislamiento en listByDate.
 - Por qué: comprobar los valores que deben aceptarse y detectar si otro usuario recibe comidas ajenas. Tres mutaciones aisladas confirmaron que los tests fallan al introducir esos errores.
 - Estado: integrado mediante el PR #19 el 9 de diciembre de 2026. Hilos, SHA, pruebas y CI en el [seguimiento del Sprint 3](sprint-3.md#pr-19--pruebas-de-mealservice).
+
+## D-14 · Atributos de la cookie al cerrar sesión
+
+- Qué: aceptar la corrección del [PR #22 de DanielPozM](https://github.com/AdrianMompo/macrolog-sprint1/pull/22), que reutiliza los atributos de la cookie después de esperar a la destrucción de la sesión.
+- Por qué: mantener coherencia con la configuración de sesión y la invalidación de `/session`. La base ya destruía la sesión y usaba la ruta `/`; la ausencia de otros atributos no demuestra por sí sola un fallo de borrado en el navegador ni una sesión reutilizable.
+- Revisión de VelaElDios: se mantiene el acceso directo a la cookie porque el middleware de sesión precede al router; un guard solo en esa lectura no cubriría la ausencia del middleware. El helper y la constante compartida son una mejora razonable de mantenimiento, pero quedan fuera del arreglo. Una eventual extracción debe evitar importar `app.js` desde el router, lo que crearía una dependencia circular.
+- Estado: aceptado técnicamente, pendiente de integración. [Respuesta y pruebas](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#issuecomment-7580951250); [CI del HEAD](https://github.com/AdrianMompo/macrolog-sprint1/actions/runs/48353994978) satisfactorio. No se ha fusionado en esta tanda.
+
+## D-15 · README reproducible y configuración privada
+
+- Qué: aceptar la [issue #14 de Rizzzoos](https://github.com/AdrianMompo/macrolog-sprint1/issues/14) y documentar URL, tecnologías, capas, instalación, variables, arranque y pruebas en el [README](../README.md).
+- Por qué: el README anterior no permitía preparar el entorno. En particular, el arranque normal exige PostgreSQL con TLS y no utiliza los repositorios en memoria de las pruebas. La configuración de correo se distingue del modo local sin envíos.
+- Estado: cambio propuesto en la rama documental para revisión mediante PR. Las credenciales y las motivaciones personales todavía no aportadas no forman parte del cambio.
+
+## D-16 · Análisis de coherencia nutricional, pendiente de decisión
+
+- Aportación: [issue #17 de Samuuell18](https://github.com/AdrianMompo/macrolog-sprint1/issues/17). Propone comparar calorías y proteínas y ofrece tanto rechazo en servidor como aviso en el cliente.
+- Evidencia: `MealService` valida los campos por separado y admite PATCH parcial. No se ha localizado un requisito acordado que establezca esa comparación ni su tolerancia. La aceptación actual de una combinación llamativa acredita el comportamiento, sin demostrar incumplimiento del contrato.
+- Estado: propuesta breve de aviso no bloqueante preparada para aprobación del autor. No se ha adoptado un umbral, modificado la API ni publicado una respuesta que presente esa regla como acordada. El análisis considera redondeos y el estado completo en edición; no compromete implementación ni plazo.
+
+## D-17 · Objetivos semanales como propuesta abierta
+
+- Qué: [responder a JoseManuelR2 en Discussion #16](https://github.com/AdrianMompo/macrolog-sprint1/discussions/16#discussioncomment-20285225). Un resumen semanal encaja como ampliación del seguimiento diario.
+- Por qué: antes de implementar barras hace falta distinguir suma semanal y media diaria, definir el intervalo y tratar los días sin registros sin interpretarlos como consumo cero. Si la barra se limita visualmente, debe conservarse el total real mostrado.
+- Estado: conversación abierta; se pregunta qué comparación sería más útil. No se han acordado nuevas funcionalidades ni fechas.

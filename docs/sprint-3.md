@@ -1,8 +1,8 @@
 ---
 type: Seguimiento
 title: Sprint 3 — revisiones e integración en MacroLog
-description: Decisiones y comprobaciones de los PR 21 y 19 recibidos en el repositorio propio.
-timestamp: 2026-12-09
+description: Revisiones, respuestas y decisiones sobre las aportaciones recibidas en MacroLog.
+timestamp: 2026-12-10
 ---
 
 # Sprint 3 — gestión de revisiones
@@ -41,3 +41,48 @@ Las ejecuciones locales usaron Node 22.16.0, Vitest 5.0.4 y dependencias instala
 La referencia de merge de GitHub para el PR #19 apuntaba inicialmente al main anterior. Esa ejecución pasó 495 pruebas, pero no se utilizó para validar la combinación nueva: se preparó un merge local con `3a97a2d` y `7a3a0a0`, que pasó las 515 pruebas indicadas. El árbol resultante, `e21988e97b44a4ef53c2bead24ea70fff57e12af`, coincide con el árbol del merge publicado.
 
 La suite usa memoria y dobles de repositorio, incluidos los tests del adaptador PostgreSQL. Esta tanda no acredita una integración con PostgreSQL real, navegación manual ni un despliegue. Los avisos de dependencias de `npm ci` se conservan; no se modificaron versiones ni reglas de CI.
+
+## Cierre como autor — 10 de diciembre de 2026
+
+La tanda final atiende el PR #22, las issues #14 y #17 y Discussion #16. No añade aportaciones externas ni recalcula la auditoría del Sprint. Se conservan las motivaciones personales marcadas como `TODO(alumno)`. No se realizan merges ni despliegues.
+
+### PR #22 — atributos de cookie y destrucción de sesión
+
+- [PR de DanielPozM](https://github.com/AdrianMompo/macrolog-sprint1/pull/22). Base: `9ab5e9719966217e0263e148e611691e6b1766ee`; HEAD: `f7e7f86f74b1d7f39609323a393a5a948ea17478`. El diff completo modifica únicamente la ruta de logout y su prueba.
+- Decisión: aceptar técnicamente el cambio, pendiente de integración. [Respuesta del mantenedor](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#issuecomment-7580951250).
+- La ruta espera a `destroySession` antes de limpiar la cookie. El cambio conserva `path`, `domain`, `httpOnly`, `secure` y `sameSite`, sin copiar `maxAge` ni la fecha de expiración original.
+- Se precisa el alcance del defecto: la base ya destruye la sesión. En la configuración actual, tanto la cookie de login como la cabecera anterior usan `/` y no se fija dominio. Según el [modelo de almacenamiento de RFC 6265](https://www.rfc-editor.org/rfc/rfc6265#section-5.3), la identidad depende de nombre, dominio y ruta. La ausencia de los otros atributos no demuestra por sí sola que el navegador conservara la cookie o que la sesión siguiera autorizada.
+- [Review de VelaElDios](https://github.com/AdrianMompo/macrolog-sprint1/pull/22#pullrequestreview-6268820825): ambas sugerencias no bloqueantes se contestan individualmente. Se mantiene la lectura directa de la cookie por el contrato del middleware; un guard solo ahí no resolvería una sesión ausente. El helper y la constante compartida se consideran una mejora de mantenimiento fuera de este arreglo, sin comprometer una tarea ni una fecha. Una extracción debería usar un módulo independiente para evitar un ciclo entre `app.js` y el router.
+- Seguridad de CI: workflow y dependencias sin cambios respecto a la base; evento `pull_request`, runner hospedado, `npm ci` y `npm test`, sin referencias a secretos ni pasos de despliegue. Tras revisar código y scripts se autorizó la ejecución pendiente. [CI del HEAD](https://github.com/AdrianMompo/macrolog-sprint1/actions/runs/48353994978): `success`.
+
+Comprobaciones ejecutadas en una copia aislada con Node 22.16.0 y Vitest 5.0.4:
+
+| Comprobación | Resultado |
+| --- | --- |
+| `npm ci` | Correcto. |
+| `npm test -- tests/auth.api.test.js tests/meal.service.test.js` | 93 pruebas pasan. |
+| `npm test` en el HEAD de #22 | 516 pruebas pasan, 17 archivos. |
+| Pruebas nuevas con la ruta de la base | Fallan ambos casos de logout por faltar `HttpOnly`; detectan la diferencia de atributos. |
+| Control HTTP de base y HEAD, con y sin configuración de producción | Login válido; logout 204; entrada eliminada en `MemoryStore`; cookie antigua devuelve `authenticated: false` en `/session`; logout anónimo 204. |
+| Mutación temporal: omitir `destroySession` conservando `clearCookie` | Fallan ambos casos al encontrar la sesión en el almacén. Restaurado el HEAD, pasan los dos. |
+| `git diff --check` y estado del worktree de #22 | Correctos; no se publican mutantes ni cambios al PR. |
+
+Estas pruebas separan la cabecera de borrado de la invalidación efectiva del lado servidor. Usan HTTP y memoria; no acreditan un navegador ni PostgreSQL real para el logout del PR.
+
+### Issue #14 — documentación de instalación y uso
+
+Se acepta la [propuesta de Rizzzoos](https://github.com/AdrianMompo/macrolog-sprint1/issues/14). El [README](../README.md) incorpora URL pública, función de las tecnologías, arquitectura por capas, requisitos, instalación, configuración, arranque y pruebas. Explica que la aplicación necesita PostgreSQL con TLS y diferencia ese arranque de los adaptadores en memoria usados por la suite. No publica credenciales ni completa motivaciones personales sin fuente.
+
+La portada y `/api/health` del despliegue respondieron con HTTP 200 durante esta tanda. Se comprobaron `Copy-Item .env.example .env`, el generador de secreto, `npm ci`, `npm start` y `npm run dev`. Ambos arranques locales respondieron a salud, login y consulta de sesión con PostgreSQL **17.12 real y TLS**, en una base temporal de loopback y con correo desactivado; la cuenta creada en el primer arranque permitió login en el segundo. Los procesos se detuvieron y se retiró el `.env` temporal. Esta comprobación de arranque es independiente de las pruebas en memoria del PR #22.
+
+En la rama documental basada en `9ab5e97`, `npm test` pasa **515 pruebas** y el comando limitado a autenticación y MealService pasa **92**. La diferencia respecto a #22 se debe a que esta rama no integra el test parametrizado del logout. Los cambios se proponen mediante una rama y un PR hacia `main`, sin integración automática.
+
+### Issue #17 — propuesta pendiente de aprobación
+
+Se analiza la [propuesta de Samuuell18](https://github.com/AdrianMompo/macrolog-sprint1/issues/17). La validación actual admite 100 kcal con 50 g de proteína; se comprobó en memoria tanto en creación como mediante PATCH parcial. Esto confirma la ausencia de comparación cruzada, sin demostrar una infracción de un requisito acordado.
+
+No se ha encontrado un requisito que fije la regla o la tolerancia nutricional. Se prepara para aprobación del autor una propuesta breve de aviso informativo que permita guardar, considerando redondeos y los valores completos durante la edición. No se fija un umbral, se modifica la API ni se publica una respuesta que dé esa decisión por acordada. El rechazo con HTTP 400 no se adopta. Véase D-16 en [decisiones](decisiones.md).
+
+### Discussion #16 — objetivos y barras semanales
+
+[Respuesta a JoseManuelR2](https://github.com/AdrianMompo/macrolog-sprint1/discussions/16#discussioncomment-20285225). Se valora el encaje de un resumen semanal, pero se deja abierta la elección entre suma semanal y media diaria, el intervalo y el tratamiento de días sin registros. La barra no debería ocultar el total real al superar el objetivo. Se pide concretar qué comparación sería útil; no se promete funcionalidad ni plazo.
