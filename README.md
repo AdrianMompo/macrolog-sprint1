@@ -193,7 +193,7 @@ La API utiliza JSON y está organizada bajo el prefijo `/api`.
 | POST | `/api/auth/resend-confirmation` | Público | Solicita el reenvío del enlace de confirmación. |
 | POST | `/api/auth/login` | Público | Comprueba las credenciales e inicia la sesión. |
 | GET | `/api/auth/session` | Público | Devuelve si existe una sesión autenticada y los datos públicos del usuario. |
-| POST | `/api/auth/logout` | Usuario autenticado | Destruye la sesión y elimina la cookie. |
+| POST | `/api/auth/logout` | Público (si existe una sesión) | Destruye la sesión actual y elimina la cookie. |
 
 La confirmación de cuenta depende de `REQUIRE_EMAIL_CONFIRMATION`. Si está desactivada, el registro activa directamente la cuenta; si está activada, la cuenta debe confirmarse antes de iniciar sesión.
 
@@ -337,7 +337,7 @@ Las variables disponibles se definen en `.env.example`.
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
-| `NODE_ENV` | Sí, para configurar el entorno | `development` o `production`. En producción se exige confirmación de correo. |
+| `NODE_ENV` | Recomendado | `development` o `production`. En producción debe establecerse como `production` y se exige confirmación de correo. |
 | `PORT` | No | Puerto HTTP. Por defecto, `3000`. |
 | `SESSION_SECRET` | Sí | Secreto utilizado para firmar las sesiones. |
 | `DATABASE_URL` | Sí | Cadena de conexión a PostgreSQL. |
