@@ -315,6 +315,8 @@ DATABASE_URL=postgresql://usuario:clave@servidor-con-tls:5432/macrolog
 REQUIRE_EMAIL_CONFIRMATION=false
 ```
 
+La aplicación ya activa TLS mediante el objeto `ssl` de `src/config/database.js`. El ejemplo deja esa configuración en el pool. Añadir `sslmode` a la URL hace que `node-postgres` sustituya ese objeto y puede cambiar la validación del certificado; cualquier ajuste de certificados debe coordinarse con la configuración del proveedor.
+
 No reutilices literalmente el secreto de ejemplo en un entorno real.
 
 ### 5. Arrancar la aplicación
