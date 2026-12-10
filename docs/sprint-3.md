@@ -75,7 +75,7 @@ Se acepta la [propuesta de Rizzzoos](https://github.com/AdrianMompo/macrolog-spr
 
 La portada y `/api/health` del despliegue respondieron con HTTP 200 durante esta tanda. Se comprobaron `Copy-Item .env.example .env`, el generador de secreto, `npm ci`, `npm start` y `npm run dev`. Ambos arranques locales respondieron a salud, login y consulta de sesión con PostgreSQL **17.12 real y TLS**, en una base temporal de loopback y con correo desactivado; la cuenta creada en el primer arranque permitió login en el segundo. Los procesos se detuvieron y se retiró el `.env` temporal. Esta comprobación de arranque es independiente de las pruebas en memoria del PR #22.
 
-La primera versión de la rama documental, basada en `9ab5e97`, pasó **515 pruebas** y 92 pruebas específicas. Después se ha incorporado la base de `main` que ya incluye #22, con su regresión de logout. La versión actual requiere comprobar el CI de su nuevo HEAD; el PR permanece abierto para revisión.
+La primera versión de la rama documental, basada en `9ab5e97`, pasó **515 pruebas** y 92 pruebas específicas. Después se ha incorporado la base de `main` que ya incluye #22, con su regresión de logout. El CI de `dfa33db` terminó correctamente en la ejecución [48556201215](https://github.com/AdrianMompo/macrolog-sprint1/actions/runs/48556201215). El PR permanece abierto hasta recibir revisión de un compañero o cumplir las 48 horas de apertura.
 
 ### Issue #17 — decisión del autor
 
@@ -98,6 +98,13 @@ La selección de entrega contiene tres aportaciones de distinto tipo y de tres p
 
 La respuesta a la issue #17 queda publicada como decisión de producto no bloqueante. La respuesta a Discussion #16 y la documentación de la issue #14 están recogidas en esta tanda.
 
-MacroLog #22 se ha integrado mediante el [merge `93b0f7d`](https://github.com/AdrianMompo/macrolog-sprint1/commit/93b0f7d6c1c640928e0f10ff308302698175f83b), tras la aprobación de VelaElDios y CI verde. #23 sigue abierto, con etiqueta `se-busca-revisión`, actualizado sobre `main` y pendiente de revisión de un compañero o del plazo de 48 horas previsto en la guía. No se ha realizado ningún despliegue manual. Los CI originales de PATRIK #29 y SplitMate #45 continúan en `action_required`, sin trabajos ejecutados; dependen de aprobación de sus mantenedores.
+MacroLog #22 se ha integrado mediante el [merge `93b0f7d`](https://github.com/AdrianMompo/macrolog-sprint1/commit/93b0f7d6c1c640928e0f10ff308302698175f83b), tras la aprobación de VelaElDios y CI verde. #23 sigue abierto, con etiqueta `se-busca-revisión`, actualizado sobre `main` y pendiente de revisión de un compañero o del plazo de 48 horas previsto en la guía. No se ha realizado ningún despliegue manual. PATRIK #29 está integrado en `main` mediante `fd028e913548b8ac6fbe015b16635915f8d702db`, con [CI del merge satisfactorio](https://github.com/PATRIK-21-ops/Proyecto_procesos/actions/runs/48584774928). Su procedimiento de mantenimiento y rotación de SESSION_SECRET está documentado para el propietario en docs/procesos.md; esta revisión no acredita que se haya ejecutado el despliegue. SplitMate #45 sigue abierto en `e96eff1`, con el workflow corregido y docs/decisiones.md fuera del diff. Se ha solicitado al mantenedor comprobar el CI y validar Atlas en [la respuesta publicada](https://github.com/B1lly05/SplitMate/pull/45#issuecomment-7593675469). El CI anterior pertenece a otro HEAD y la validación en Atlas sigue pendiente.
 
 El documento de tres aportaciones se entrega por separado. Esta documentación no convierte las respuestas, merges ni seguimientos en aportaciones puntuables adicionales.
+
+
+### Verificación de cierre y contabilidad
+
+El inventario conservador contiene doce aportaciones externas en siete proyectos, con 49 puntos brutos y el volumen limitado a 30. La review #49 y la corrección #50 se registran como una sola aportación. Las semanas 2 y 3 cumplen dos aportaciones y la semana 1 queda sin acreditar. El componente cuantitativo calculado con la guía es 9,33/10. Las respuestas y merges de MacroLog corresponden a la evaluación como autor.
+
+La selección conserva #11 y #49 y utiliza Brote #6 como suggested change para presentar tres niveles distintos en tres proyectos. Rizzzoos #25 queda como reserva con impacto integrado, aunque repite el nivel de review y carece de comentario inline propio. La guía no exige PDF.
