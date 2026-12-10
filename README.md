@@ -2,6 +2,8 @@
 
 Aplicación web de seguimiento nutricional que permite registrar las comidas de cada día y consultar, de forma sencilla, las calorías y proteínas consumidas. Incluye cuentas de usuario, sesiones, gestión de comidas, administración y persistencia en PostgreSQL.
 
+**Aplicación desplegada:** https://macrolog-sprint1.onrender.com/ · [Estado del servicio](https://macrolog-sprint1.onrender.com/api/health).
+
 ![CI](https://github.com/AdrianMompo/macrolog-sprint1/actions/workflows/ci.yml/badge.svg)
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
@@ -270,7 +272,7 @@ La aplicación incorpora varias medidas para proteger las cuentas y separar los 
 
 - Node.js **22.x** (la configuración de Render fija la versión 22.16.0).
 - npm.
-- Una instancia de PostgreSQL accesible desde el equipo.
+- Una instancia de PostgreSQL de desarrollo que acepte conexiones TLS. El pool de la aplicación utiliza SSL (`src/config/database.js`).
 
 ### 1. Clonar el repositorio
 
@@ -293,7 +295,7 @@ Crea una base de datos PostgreSQL para el proyecto. Por ejemplo:
 createdb macrolog
 ```
 
-La aplicación crea las tablas necesarias al arrancar. La base de datos debe existir previamente y el usuario de conexión debe tener permisos para crear las tablas e índices.
+La aplicación crea las tablas necesarias al arrancar. La base de datos debe existir previamente y el usuario de conexión debe tener permisos para crear las tablas e índices. El comando `createdb` solo crea la base: si tu servidor local no acepta TLS, necesitas habilitarlo en ese servidor o utilizar una base de desarrollo compatible con TLS, separada de producción.
 
 ### 4. Configurar las variables de entorno
 
@@ -309,9 +311,11 @@ Edita `.env` y configura, como mínimo, `DATABASE_URL` y `SESSION_SECRET`. Para 
 NODE_ENV=development
 PORT=3000
 SESSION_SECRET=una-clave-larga-y-aleatoria
-DATABASE_URL=postgresql://postgres:tu-password@localhost:5432/macrolog
+DATABASE_URL=postgresql://usuario:clave@servidor-con-tls:5432/macrolog
 REQUIRE_EMAIL_CONFIRMATION=false
 ```
+
+La aplicación ya activa TLS mediante el objeto `ssl` de `src/config/database.js`. El ejemplo deja esa configuración en el pool. Añadir `sslmode` a la URL hace que `node-postgres` sustituya ese objeto y puede cambiar la validación del certificado; cualquier ajuste de certificados debe coordinarse con la configuración del proveedor.
 
 No reutilices literalmente el secreto de ejemplo en un entorno real.
 
