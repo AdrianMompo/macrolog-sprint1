@@ -105,6 +105,17 @@ export class MealService {
     return this.mealRepository.findByDate(userId, validateDate(date));
   }
 
+  async getDailySummary(userId, date) {
+    const meals = await this.listByDate(userId, date);
+    let calories = 0;
+    let proteinCents = 0;
+    for (const meal of meals) {
+      calories += meal.calories;
+      proteinCents += Math.round(meal.proteinGrams * 100);
+    }
+    return { meals, totals: { calories, proteinGrams: proteinCents / 100 } };
+  }
+
   async update(userId, id, data) {
     await this.userService.findActiveActor(userId);
     id = validateId(id);

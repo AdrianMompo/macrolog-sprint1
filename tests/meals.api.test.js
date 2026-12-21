@@ -70,8 +70,9 @@ describe("API de comidas", () => {
     expect(response.status).toBe(200);
     expect(response.body.meals).toHaveLength(2);
     expect(response.body.meals).toEqual(expect.arrayContaining([first, second]));
+    expect(response.body.totals).toEqual({ calories: 900, proteinGrams: 64.58 });
     const empty = await agent.get("/api/meals").query({ date: "2026-11-19" });
-    expect(empty.body).toEqual({ meals: [] });
+    expect(empty.body).toEqual({ meals: [], totals: { calories: 0, proteinGrams: 0 } });
   });
 
   it.each(["2024-02-29", "0001-01-01", "9999-12-31"])(
@@ -100,8 +101,9 @@ describe("API de comidas", () => {
       name: "Merienda", calories: 0, proteinGrams: 0.29, mealDate: "2026-11-18"
     });
     const oldDate = await agent.get("/api/meals").query({ date: validMeal.mealDate });
-    expect(oldDate.body).toEqual({ meals: [] });
+    expect(oldDate.body).toEqual({ meals: [], totals: { calories: 0, proteinGrams: 0 } });
     const newDate = await agent.get("/api/meals").query({ date: "2026-11-18" });
+    expect(newDate.body.totals).toEqual({ calories: 0, proteinGrams: 0.29 });
     expect(newDate.body.meals).toEqual([changed.body.meal]);
   });
 
@@ -111,7 +113,7 @@ describe("API de comidas", () => {
     expect(deleted.status).toBe(204);
     expect(deleted.text).toBe("");
     const listed = await agent.get("/api/meals").query({ date: validMeal.mealDate });
-    expect(listed.body).toEqual({ meals: [] });
+    expect(listed.body).toEqual({ meals: [], totals: { calories: 0, proteinGrams: 0 } });
     for (const method of ["patch", "delete"]) {
       const response = await agent[method](`/api/meals/${meal.id}`).send({ name: "Otra" });
       expect(response.status).toBe(404);
@@ -142,11 +144,13 @@ describe("API de comidas", () => {
       await stranger.post("/api/auth/register").send(loginCredentials);
     }
     expect((await stranger.post("/api/auth/login").send(loginCredentials)).status).toBe(200);
-    const foreignMeal = await stranger.post("/api/meals").send({ ...validMeal, name: "Ajena" });
+    const foreignMeal = await stranger.post("/api/meals").send({ ...validMeal, name: "Ajena", calories: 100, proteinGrams: 1.01 });
     expect(foreignMeal.status).toBe(201);
     const ownList = await agent.get("/api/meals").query({ date: validMeal.mealDate });
+    expect(ownList.body.totals).toEqual({ calories: 450, proteinGrams: 32.29 });
     expect(ownList.body.meals).toEqual([meal]);
     const otherList = await stranger.get("/api/meals").query({ date: validMeal.mealDate });
+    expect(otherList.body.totals).toEqual({ calories: 100, proteinGrams: 1.01 });
     expect(otherList.body.meals).toEqual([foreignMeal.body.meal]);
 
     for (const method of ["patch", "delete"]) {

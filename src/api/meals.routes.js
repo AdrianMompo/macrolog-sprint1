@@ -11,8 +11,8 @@ export function createMealsRouter({ mealService }) {
   });
 
   router.get("/", async (request, response) => {
-    const meals = await mealService.listByDate(request.session.userId, request.query.date);
-    response.status(200).json({ meals });
+    const summary = await mealService.getDailySummary(request.session.userId, request.query.date);
+    response.status(200).json(summary);
   });
 
   router.patch("/:id", async (request, response) => {
