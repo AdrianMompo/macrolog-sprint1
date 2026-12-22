@@ -213,10 +213,16 @@ Todas las rutas de comidas requieren una sesión autenticada.
 
 | Método | Endpoint | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/api/meals?date=YYYY-MM-DD` | Usuario autenticado | Lista las comidas del usuario para una fecha. |
+| GET | `/api/meals?date=YYYY-MM-DD` | Usuario autenticado | Devuelve las comidas del usuario y sus totales diarios. |
 | POST | `/api/meals` | Usuario autenticado | Registra una comida. |
 | PATCH | `/api/meals/:id` | Usuario autenticado | Modifica una comida propia. |
 | DELETE | `/api/meals/:id` | Usuario autenticado | Elimina una comida propia. |
+
+La consulta conserva el array `meals` y añade `totals`. El servicio calcula las calorías y las proteínas sobre el mismo listado, sumando las proteínas en centésimas de gramo. Los totales son números salvo cuando las calorías o las centésimas superan el rango entero seguro de JavaScript o la conversión a gramos pierde precisión. En ese caso solo el campo afectado se devuelve como cadena decimal exacta (por ejemplo, `"80000000000000.01"`). El panel formatea ambos tipos directamente con `Intl.NumberFormat`. Para un día sin comidas la respuesta es:
+
+```json
+{ "meals": [], "totals": { "calories": 0, "proteinGrams": 0 } }
+```
 
 Ejemplo del cuerpo para crear una comida:
 

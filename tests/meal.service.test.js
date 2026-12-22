@@ -27,6 +27,18 @@ describe("MealService: validaciones de dominio y aislamiento", () => {
     mealDate: "2026-11-17"
   };
 
+  it("suma las proteínas en centésimas y conserva el listado diario", async () => {
+    const { userService, mealService } = await createTestContext();
+    const user = await userService.register({ email: "total@example.com", password: "Usuario1234" });
+    for (const proteinGrams of [0.1, 0.2]) {
+      await mealService.create(user.id, { ...baseMeal, proteinGrams });
+    }
+
+    const summary = await mealService.getDailySummary(user.id, baseMeal.mealDate);
+    expect(summary.meals).toEqual(await mealService.listByDate(user.id, baseMeal.mealDate));
+    expect(summary.totals).toEqual({ calories: 1100, proteinGrams: 0.3 });
+  });
+
   it("recorta espacios del nombre al crear y actualizar", async () => {
     const { userService, mealService } = await createTestContext();
     const user = await userService.register({ email: "trim@example.com", password: "Usuario1234" });

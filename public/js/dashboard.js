@@ -114,7 +114,7 @@ function startEditing(meal) {
   nameInput.focus();
 }
 
-function renderMeals() {
+function renderMeals(totals) {
   tableBody.replaceChildren();
   meals.forEach((meal) => {
     const row = document.createElement("tr");
@@ -146,10 +146,8 @@ function renderMeals() {
     tableBody.append(row);
   });
 
-  const calories = meals.reduce((total, meal) => total + meal.calories, 0);
-  const proteinCents = meals.reduce((total, meal) => total + Math.round(meal.proteinGrams * 100), 0);
-  caloriesTotal.textContent = `${numberFormat.format(calories)} kcal`;
-  proteinTotal.textContent = `${numberFormat.format(proteinCents / 100)} g`;
+  caloriesTotal.textContent = `${numberFormat.format(totals.calories)} kcal`;
+  proteinTotal.textContent = `${numberFormat.format(totals.proteinGrams)} g`;
   mealCount.textContent = String(meals.length);
   emptyState.hidden = meals.length !== 0;
   tableContainer.hidden = meals.length === 0;
@@ -179,7 +177,7 @@ async function loadMeals() {
     const result = await getMeals(date);
     if (version !== loadVersion) return false;
     meals = result.meals;
-    renderMeals();
+    renderMeals(result.totals);
     mealsStatus.textContent = `${meals.length} ${meals.length === 1 ? "comida registrada" : "comidas registradas"} para el ${date}.`;
     return true;
   } catch (error) {
