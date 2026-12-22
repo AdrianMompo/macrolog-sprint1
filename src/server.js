@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { createGoogleLogin } from "./services/googleLogin.js";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { createApp } from "./app.js";
@@ -25,6 +26,12 @@ if (!databaseUrl) {
 }
 
 const isProduction = process.env.NODE_ENV === "production";
+const googleLogin = createGoogleLogin({
+  clientId: process.env.GOOGLE_CLIENT_ID,
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  appBaseUrl: process.env.APP_BASE_URL,
+  isDevelopment: (process.env.NODE_ENV ?? "development") === "development"
+});
 const requireEmailConfirmation = parseEmailConfirmationSetting(
   process.env.REQUIRE_EMAIL_CONFIRMATION, { isProduction }
 );
@@ -55,6 +62,7 @@ const sessionStore = new PostgresSessionStore({
 });
 
 const app = createApp({
+  googleLogin,
   userService,
   mealService,
   sessionSecret,

@@ -30,6 +30,9 @@ export async function initializeDatabase(pool) {
       updated_at TIMESTAMPTZ NOT NULL
     );
 
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(255);
+    CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_key ON users (google_sub);
+
     CREATE INDEX IF NOT EXISTS users_email_index
       ON users (email);
 

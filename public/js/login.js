@@ -20,6 +20,20 @@ if (parameters.get("registered") === "pending") {
   resendButton.classList.remove("hidden");
 }
 
+if (parameters.has("google")) {
+  message.textContent = parameters.get("google") === "cancelled"
+    ? "Has cancelado el acceso con Google."
+    : "No se ha podido acceder con Google. Si ya tienes cuenta local, usa tu contraseña.";
+  message.classList.add("form-message-error");
+}
+
+fetch("/api/auth/providers")
+  .then((response) => response.ok ? response.json() : null)
+  .then((providers) => {
+    if (providers?.google) document.querySelector("#google-login").classList.remove("hidden");
+  })
+  .catch(() => { /* El acceso local sigue disponible. */ });
+
 redirectIfAuthenticated();
 
 form.addEventListener("submit", async (event) => {

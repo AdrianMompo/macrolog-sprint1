@@ -51,6 +51,7 @@ El objetivo es ofrecer una base sencilla y extensible: el usuario introduce los 
 
 - Registro con correo electrónico y contraseña.
 - Inicio y cierre de sesión.
+- Acceso opcional con Google mediante OAuth 2.0 y OpenID Connect (RF-04).
 - Consulta del estado de la sesión actual.
 - Contraseñas almacenadas mediante hash con bcrypt.
 - Sesiones persistidas en PostgreSQL.
@@ -87,6 +88,7 @@ La baja de una cuenta se registra mediante una marca de eliminación (`deleted_a
 | **node-postgres (pg)** | Conexión y consultas parametrizadas a PostgreSQL. |
 | **express-session** | Gestión de sesiones de usuario. |
 | **connect-pg-simple** | Almacenamiento de sesiones en PostgreSQL. |
+| **openid-client** | Autorización con PKCE y validación de la identidad de Google. |
 | **bcryptjs** | Hash y verificación de contraseñas. |
 | **Brevo API** | Envío de correos de confirmación cuando está habilitado. |
 | **Helmet** | Cabeceras HTTP de seguridad. |
@@ -193,6 +195,9 @@ La API utiliza JSON y está organizada bajo el prefijo `/api`.
 | POST | `/api/auth/register` | Público | Registra una cuenta. |
 | POST | `/api/auth/confirm` | Público | Confirma una cuenta mediante el token recibido por correo. |
 | POST | `/api/auth/resend-confirmation` | Público | Solicita el reenvío del enlace de confirmación. |
+| GET | `/api/auth/providers` | Público | Indica si Google está habilitado. |
+| GET | `/api/auth/google` | Público, si está habilitado | Inicia la autorización. |
+| GET | `/api/auth/google/callback` | Retorno de Google | Valida la identidad y abre la sesión o vuelve al formulario. |
 | POST | `/api/auth/login` | Público | Comprueba las credenciales e inicia la sesión. |
 | GET | `/api/auth/session` | Público | Devuelve si existe una sesión autenticada y los datos públicos del usuario. |
 | POST | `/api/auth/logout` | Público (si existe una sesión) | Destruye la sesión actual y elimina la cookie. |
@@ -351,13 +356,28 @@ Las variables disponibles se definen en `.env.example`.
 | `BREVO_API_KEY` | Si se activa la confirmación | Clave de API de Brevo. |
 | `BREVO_SENDER_EMAIL` | Si se activa la confirmación | Dirección remitente verificada en Brevo. |
 | `BREVO_SENDER_NAME` | Si se activa la confirmación | Nombre del remitente; por ejemplo, `MacroLog`. |
-| `APP_BASE_URL` | Si se activa la confirmación | URL base de la aplicación para construir los enlaces de confirmación. |
+| `APP_BASE_URL` | Con confirmación o Google | Origen de la aplicación para los enlaces y el retorno de OAuth. |
+| `GOOGLE_CLIENT_ID` | Con Google | ID de cliente web. |
+| `GOOGLE_CLIENT_SECRET` | Con Google | Secreto del cliente, solo en el servidor. |
 
 Para generar un secreto de sesión aleatorio desde Node.js:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
+
+### Activar el acceso con Google (RF-04)
+
+Sin las dos credenciales de Google el acceso local sigue disponible. Si se configura solo una, el servidor rechaza la configuración. Para habilitar Google, crea un cliente web de [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), configura ambas variables y registra el retorno exacto de cada entorno.
+
+- En desarrollo con `APP_BASE_URL=http://localhost:3000`, registra `http://localhost:3000/api/auth/google/callback`. Usa el mismo origen al entrar.
+- En un entorno público usa el origen HTTPS sin rutas y añade `/api/auth/google/callback` al registrar el retorno. Por ejemplo, `https://app.example/api/auth/google/callback` es un marcador de posición.
+
+El servidor solicita solo `openid email`. Guarda el estado, el verificador PKCE y el nonce en la sesión durante un intento válido por diez minutos. Comprueba la firma y las declaraciones del ID token. Tras el acceso regenera la sesión y descarta los tokens del proveedor. Evita registrar la consulta del callback también en el proxy.
+
+Al inicializar PostgreSQL se añade la columna opcional y única `users.google_sub`. Las cuentas locales conservan el valor nulo. La primera entrada con correo verificado crea un usuario confirmado de rol `user`, sin contraseña local (`!` marca el acceso local deshabilitado). No envía correo de Brevo. Las siguientes entradas requieren el mismo identificador y correo. Se rechazan las bajas y las coincidencias con otras cuentas, incluidas las de administración. No hay vinculación automática.
+
+Ejecuta `npm test -- tests/googleLogin.test.js` para probar con un emisor simulado y firmas locales. La comprobación con el proveedor real requiere un cliente configurado y una cuenta de prueba autorizada.
 
 ### Activar la confirmación de correo
 

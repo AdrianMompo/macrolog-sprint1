@@ -74,7 +74,7 @@ describe("Confirmación de cuentas: adaptador PostgreSQL con dobles SQL", () => 
     expect(statements()[1]).toMatch(/^INSERT INTO users/);
     expect(statements()[2]).toMatch(/^INSERT INTO email_confirmation_tokens/);
     expect(client.query.mock.calls[1][1]).toEqual([
-      user.id, user.email, user.passwordHash, user.role, false, null, START, START
+      user.id, user.email, user.passwordHash, user.role, false, null, START, START, null
     ]);
     expect(client.query.mock.calls[2][1]).toEqual([
       token.id, user.id, token.tokenHash, START, at(86400000).toISOString()

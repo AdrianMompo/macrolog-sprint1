@@ -17,6 +17,7 @@ const currentDirectory = path.dirname(currentFile);
 const publicDirectory = path.join(currentDirectory, "..", "public");
 
 export function createApp({
+  googleLogin,
   userService,
   mealService,
   sessionSecret,
@@ -34,7 +35,8 @@ export function createApp({
   }
 
   app.use(helmet());
-  app.use(morgan("dev"));
+  // Los parámetros de retorno de OAuth contienen códigos de un solo uso.
+  app.use(morgan("dev", { skip: (request) => /^\/api\/auth\/google/i.test(request.originalUrl) }));
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
 
@@ -59,7 +61,7 @@ export function createApp({
 
   app.use("/api/health", healthRoutes);
   app.use("/api/prueba", pruebaRoutes);
-  app.use("/api/auth", createAuthRouter({ userService }));
+  app.use("/api/auth", createAuthRouter({ userService, googleLogin }));
   app.use("/api/users", createUsersRouter({ userService }));
   app.use("/api/meals", createMealsRouter({ mealService }));
   app.use(express.static(publicDirectory));
