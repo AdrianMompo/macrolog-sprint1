@@ -75,6 +75,27 @@ describe("API de comidas", () => {
     expect(empty.body).toEqual({ meals: [], totals: { calories: 0, proteinGrams: 0 } });
   });
 
+  it("conserva los totales exactos cuando dos comidas válidas superan la precisión de Number", async () => {
+    await agent.post("/api/meals").send({
+      ...validMeal, calories: Number.MAX_SAFE_INTEGER, proteinGrams: 80000000000000
+    }).expect(201);
+    await agent.post("/api/meals").send({
+      ...validMeal, calories: 2, proteinGrams: 0.01
+    }).expect(201);
+
+    const { body } = await agent.get("/api/meals").query({ date: validMeal.mealDate }).expect(200);
+    expect(body.meals).toHaveLength(2);
+    expect(body.totals).toEqual({ calories: "9007199254740993", proteinGrams: "80000000000000.01" });
+  });
+
+  it("mantiene numéricas las calorías si solo las centésimas exceden el rango seguro", async () => {
+    for (const proteinGrams of [50000000000000, 50000000000000.01]) {
+      await agent.post("/api/meals").send({ ...validMeal, proteinGrams }).expect(201);
+    }
+    const { body } = await agent.get("/api/meals").query({ date: validMeal.mealDate }).expect(200);
+    expect(body.totals).toEqual({ calories: 900, proteinGrams: "100000000000000.01" });
+  });
+
   it.each(["2024-02-29", "0001-01-01", "9999-12-31"])(
     "conserva la fecha %s y admite valores nutricionales cero", async (mealDate) => {
       const meal = await createMeal({ ...validMeal, calories: 0, proteinGrams: 0, mealDate });

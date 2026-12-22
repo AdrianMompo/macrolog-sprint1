@@ -165,6 +165,7 @@ h2 {
 }
 
 .metric strong {
+  overflow-wrap: anywhere;
   display: block;
   margin-top: 10px;
   font-size: 1.8rem;
