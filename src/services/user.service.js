@@ -130,6 +130,34 @@ export class UserService {
     }
   }
 
+  async authenticateGoogle({ subject, email }) {
+    const normalizedEmail = normalizeEmail(email);
+    const denied = new AppError("No se pudo acceder con Google", 403, "GOOGLE_LOGIN_DENIED");
+    if (typeof subject !== "string" || !subject.trim() || subject.length > 255 || !normalizedEmail) {
+      throw denied;
+    }
+
+    // El correo nunca autoriza la vinculación a una cuenta local.
+    let user = await this.userRepository.findByGoogleSubject(subject);
+    if (!user) {
+      const now = new Date().toISOString();
+      try {
+        user = await this.userRepository.create({
+          id: randomUUID(), googleSub: subject, email: normalizedEmail,
+          passwordHash: "!", role: "user", confirmed: true, deletedAt: null,
+          createdAt: now, updatedAt: now
+        });
+      } catch (error) {
+        if (error.code !== "23505") throw error;
+        // Dos callbacks simultáneos pueden haber creado la misma identidad.
+        user = await this.userRepository.findByGoogleSubject(subject);
+      }
+    }
+    if (!user || user.deletedAt || !user.confirmed || user.role !== "user" ||
+        user.email !== normalizedEmail) throw denied;
+    return this.toPublicUser(user);
+  }
+
   async authenticate({ email, password }) {
     if (typeof password !== "string") {
       throw new AppError(
@@ -144,7 +172,7 @@ export class UserService {
 
     const user = await this.userRepository.findByEmail(normalizedEmail);
 
-    if (!user || user.deletedAt) {
+    if (!user || user.deletedAt || user.passwordHash === "!") {
       throw new AppError(
         "Email o contraseña incorrectos",
         401,
