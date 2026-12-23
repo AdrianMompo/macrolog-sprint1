@@ -75,9 +75,13 @@ export function createAuthRouter({ userService, googleLogin }) {
       response.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
       if (request.session.userId) return response.redirect("/login.html");
       const attempt = request.session.googleAttempt;
+      // Un retorno antiguo no debe consumir el intento de otra pestaña.
+      if (!attempt || attempt.state !== request.query.state) {
+        return response.redirect("/login.html?google=failed");
+      }
       delete request.session.googleAttempt;
       try {
-        if (attempt) await saveSession(request);
+        await saveSession(request);
         const identity = await googleLogin.finish(attempt, request.query);
         if (!identity) return response.redirect("/login.html?google=cancelled");
         const user = await userService.authenticateGoogle(identity);

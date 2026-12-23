@@ -88,6 +88,25 @@ describe("RF-04 · Google", () => {
     expect(provider.exchanges).toBe(0);
   });
 
+  it("un retorno de una pestaña anterior no cancela el intento más reciente", async () => {
+    const { begin, agent, provider } = await setup();
+    const previous = await begin();
+    const current = await begin();
+    await agent.get(callback).query(previous).expect("Location", failed);
+    expect(provider.exchanges).toBe(0);
+    await agent.get(callback).query(current).expect("Location", "/dashboard.html");
+    expect(provider.exchanges).toBe(1);
+  });
+
+  it.each([{ error: "" }, { error: "access_denied" }])(
+    "rechaza una respuesta que incluye código y error %j", async (params) => {
+      const { complete, agent, provider } = await setup();
+      expect((await complete(params)).headers.location).toBe(failed);
+      expect(provider.exchanges).toBe(0);
+      await agent.get("/api/auth/session").expect(200, { authenticated: false });
+    }
+  );
+
   it("no intercambia el código si el estado no coincide", async () => {
     const { complete, provider } = await setup();
     expect((await complete({ state: "other" })).headers.location).toBe(failed);

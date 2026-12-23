@@ -42,8 +42,8 @@ export function createGoogleLogin({ clientId, clientSecret, appBaseUrl, isDevelo
       if (!attempt || attempt.expires <= Date.now() || attempt.state !== query.state) {
         throw new Error("Intento de acceso no válido");
       }
-      if (query.error === "access_denied") return null;
-      if (query.error || typeof query.code !== "string" || !query.code) {
+      if (query.error === "access_denied" && query.code === undefined) return null;
+      if (query.error !== undefined || typeof query.code !== "string" || !query.code) {
         throw new Error("Respuesta de autorización no válida");
       }
       const callback = new URL(redirectUri);
