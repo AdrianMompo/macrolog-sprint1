@@ -33,6 +33,18 @@ function showMessage(text, type = "error") {
       : "form-message form-message-error";
 }
 
+function handleAdminError(error) {
+  if (error.status === 401 || error.status === 403) {
+    tableBody.replaceChildren();
+    emailElement.textContent = "";
+    pageMessage.textContent = "";
+    window.location.replace(error.status === 401 ? "/login.html" : "/dashboard.html");
+    return;
+  }
+
+  showMessage(error.status ? error.message : "No se pudo conectar con el servidor. Inténtalo de nuevo.");
+}
+
 function createUserRow(user) {
   const row = document.createElement("tr");
 
@@ -52,6 +64,7 @@ function createUserRow(user) {
   checkButton.type = "button";
   checkButton.className = "table-button";
   checkButton.textContent = "Comprobar";
+  checkButton.setAttribute("aria-label", `Comprobar ${user.email}`);
   checkButton.disabled = user.status === "deleted";
 
   checkButton.addEventListener("click", async () => {
@@ -67,7 +80,7 @@ function createUserRow(user) {
         "success"
       );
     } catch (error) {
-      showMessage(error.message);
+      handleAdminError(error);
     } finally {
       checkButton.disabled = user.status === "deleted";
     }
@@ -82,6 +95,7 @@ function createUserRow(user) {
   deleteButton.type = "button";
   deleteButton.className = "table-button table-button-danger";
   deleteButton.textContent = "Eliminar";
+  deleteButton.setAttribute("aria-label", `Eliminar ${user.email}`);
   deleteButton.disabled = user.status === "deleted";
 
   deleteButton.addEventListener("click", async () => {
@@ -107,7 +121,7 @@ function createUserRow(user) {
       showMessage("Usuario eliminado correctamente.", "success");
       await loadUsers();
     } catch (error) {
-      showMessage(error.message);
+      handleAdminError(error);
       deleteButton.disabled = false;
     }
   });
@@ -127,7 +141,7 @@ async function loadUsers() {
       tableBody.append(createUserRow(user));
     });
   } catch (error) {
-    showMessage(error.message);
+    handleAdminError(error);
   }
 }
 
@@ -149,7 +163,7 @@ logoutButton.addEventListener("click", async () => {
     await logoutUser();
     window.location.replace("/");
   } catch (error) {
-    showMessage(error.message);
+    handleAdminError(error);
     logoutButton.disabled = false;
   }
 });

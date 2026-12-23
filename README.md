@@ -207,6 +207,8 @@ La confirmación de cuenta depende de `REQUIRE_EMAIL_CONFIRMATION`. Si está des
 | GET | `/api/users/:id/active` | Administrador | Comprueba si una cuenta está activa. |
 | DELETE | `/api/users/:id` | Administrador o propietario | Da de baja la cuenta indicada. |
 
+En Administración, cada botón de comprobación y baja incluye el correo de su fila en el nombre accesible. Si la sesión cambia en otra pestaña, la siguiente petición que reciba un 401 o 403 retira la lista y los datos de la cabecera. Un 401 lleva al inicio de sesión y un 403 al panel de usuario.
+
 ### Comidas
 
 Todas las rutas de comidas requieren una sesión autenticada.
