@@ -32,7 +32,7 @@ async function confirmAccount() {
     if (response.status === 200 && data?.user?.active === true) {
       showMessage("Tu cuenta se ha confirmado correctamente. Ya puedes iniciar sesión.", true);
     } else if (response.status === 400 && data?.error?.code === "INVALID_CONFIRMATION_TOKEN") {
-      showMessage("El enlace no es válido, ha caducado o ya se ha utilizado. Necesitas un nuevo enlace de confirmación.");
+      showMessage("El enlace no es válido, ha caducado o ya se ha utilizado. Prueba a iniciar sesión. Si tu cuenta sigue pendiente, podrás solicitar otro enlace desde allí.");
     } else {
       showMessage("No se ha podido confirmar la cuenta por un error del servidor. Vuelve a abrir el enlace de tu correo más tarde.");
     }

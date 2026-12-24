@@ -14,7 +14,9 @@ const emailInput = document.querySelector("#email");
 
 const parameters = new URLSearchParams(window.location.search);
 
-if (parameters.get("registered") === "pending") {
+if (parameters.get("registered") === "active") {
+  successMessage.textContent = "Cuenta creada correctamente. Ya puedes iniciar sesión.";
+} else if (parameters.get("registered") === "pending") {
   successMessage.textContent =
     "Cuenta creada correctamente. Revisa tu correo electrónico y confirma tu cuenta antes de iniciar sesión.";
   resendButton.classList.remove("hidden");
