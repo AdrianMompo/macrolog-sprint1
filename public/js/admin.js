@@ -12,6 +12,7 @@ const tableBody = document.querySelector("#users-table-body");
 const pageMessage = document.querySelector("#page-message");
 
 let currentUser = null;
+let listVersion = 0;
 
 const statusLabels = {
   active: "Activo",
@@ -26,11 +27,25 @@ function createCell(text) {
 }
 
 function showMessage(text, type = "error") {
+  if (!currentUser) return;
   pageMessage.textContent = text;
   pageMessage.className =
     type === "success"
       ? "form-message form-message-success"
       : "form-message form-message-error";
+}
+
+function handleAdminError(error) {
+  if (error.status === 401 || error.status === 403) {
+    currentUser = null;
+    tableBody.replaceChildren();
+    emailElement.textContent = "";
+    pageMessage.textContent = "";
+    window.location.replace(error.status === 401 ? "/login.html" : "/dashboard.html");
+    return;
+  }
+
+  showMessage(error.status ? error.message : "No se pudo conectar con el servidor. Inténtalo de nuevo.");
 }
 
 function createUserRow(user) {
@@ -52,13 +67,16 @@ function createUserRow(user) {
   checkButton.type = "button";
   checkButton.className = "table-button";
   checkButton.textContent = "Comprobar";
+  checkButton.setAttribute("aria-label", `Comprobar ${user.email}`);
   checkButton.disabled = user.status === "deleted";
 
   checkButton.addEventListener("click", async () => {
+    const version = listVersion;
     checkButton.disabled = true;
 
     try {
       const result = await checkUserActive(user.id);
+      if (version !== listVersion || !row.isConnected) return;
 
       showMessage(
         result.active
@@ -67,7 +85,7 @@ function createUserRow(user) {
         "success"
       );
     } catch (error) {
-      showMessage(error.message);
+      handleAdminError(error);
     } finally {
       checkButton.disabled = user.status === "deleted";
     }
@@ -82,6 +100,7 @@ function createUserRow(user) {
   deleteButton.type = "button";
   deleteButton.className = "table-button table-button-danger";
   deleteButton.textContent = "Eliminar";
+  deleteButton.setAttribute("aria-label", `Eliminar ${user.email}`);
   deleteButton.disabled = user.status === "deleted";
 
   deleteButton.addEventListener("click", async () => {
@@ -96,7 +115,8 @@ function createUserRow(user) {
     deleteButton.disabled = true;
 
     try {
-      await deleteUser(user.id);
+      await deleteUser(user.id, currentUser.id);
+      if (!currentUser) return;
 
       if (user.id === currentUser.id) {
         await logoutUser();
@@ -107,7 +127,7 @@ function createUserRow(user) {
       showMessage("Usuario eliminado correctamente.", "success");
       await loadUsers();
     } catch (error) {
-      showMessage(error.message);
+      handleAdminError(error);
       deleteButton.disabled = false;
     }
   });
@@ -119,15 +139,17 @@ function createUserRow(user) {
 }
 
 async function loadUsers() {
+  const version = ++listVersion;
   try {
     const result = await getUsers();
+    if (!currentUser || version !== listVersion) return;
     tableBody.replaceChildren();
 
     result.users.forEach((user) => {
       tableBody.append(createUserRow(user));
     });
   } catch (error) {
-    showMessage(error.message);
+    handleAdminError(error);
   }
 }
 
@@ -149,7 +171,7 @@ logoutButton.addEventListener("click", async () => {
     await logoutUser();
     window.location.replace("/");
   } catch (error) {
-    showMessage(error.message);
+    handleAdminError(error);
     logoutButton.disabled = false;
   }
 });

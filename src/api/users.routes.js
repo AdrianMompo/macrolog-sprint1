@@ -36,7 +36,8 @@ export function createUsersRouter({ userService }) {
     asyncHandler(async (request, response) => {
       const user = await userService.deleteUser(
         request.session.userId,
-        request.params.id
+        request.params.id,
+        request.get("X-Expected-Admin-Id")
       );
 
       logger.info("user.deleted", {

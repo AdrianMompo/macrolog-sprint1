@@ -188,9 +188,19 @@ export class UserService {
     return targetUser.confirmed && !targetUser.deletedAt;
   }
 
-  async deleteUser(actorId, targetUserId) {
+  async deleteUser(actorId, targetUserId, expectedAdminId) {
     const actor = await this.findActiveActor(actorId);
     const normalizedTargetUserId = normalizeUuid(targetUserId);
+
+    // Una acción de Administración no debe convertirse en una baja propia.
+    if (expectedAdminId !== undefined &&
+        (actor.role !== "admin" || actor.id !== expectedAdminId)) {
+      throw new AppError(
+        "La sesión de administración ha cambiado",
+        403,
+        "ADMIN_SESSION_CHANGED"
+      );
+    }
 
     if (actor.role !== "admin" && actor.id !== normalizedTargetUserId) {
       throw new AppError(
