@@ -209,6 +209,8 @@ La confirmación de cuenta depende de `REQUIRE_EMAIL_CONFIRMATION`. Si está des
 
 En Administración, cada botón de comprobación y baja incluye el correo de su fila en el nombre accesible. Si la sesión cambia en otra pestaña, la siguiente petición que reciba un 401 o 403 retira la lista y los datos de la cabecera. Un 401 lleva al inicio de sesión y un 403 al panel de usuario.
 
+Al dar de baja desde Administración, el cliente envía `X-Expected-Admin-Id` con el identificador de quien abrió el listado. El servidor exige que la sesión siga siendo de ese administrador. La cabecera solo restringe la operación y nunca concede permisos. Sin ella se conserva el contrato de baja propia o por administrador. El listado descarta resultados anteriores a su última actualización para evitar mostrar como activa una cuenta recién eliminada.
+
 ### Comidas
 
 Todas las rutas de comidas requieren una sesión autenticada.

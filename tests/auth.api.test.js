@@ -13,6 +13,34 @@ describe("API de autenticación y usuarios", () => {
     vi.restoreAllMocks();
   });
 
+  it("una baja desde Administración exige conservar el administrador de la pestaña", async () => {
+    const { app, admin, adminCredentials } = await createTestContext();
+    const credentials = { email: USER_EMAIL, password: USER_PASSWORD };
+    const registered = await request(app).post("/api/auth/register").send(credentials);
+    const id = registered.body.user.id;
+    const client = request.agent(app);
+    const path = `/api/users/${id}`;
+    const remove = (expectedId) => client.delete(path).set("X-Expected-Admin-Id", expectedId);
+
+    await remove(admin.id).expect(401);
+    await client.post("/api/auth/login").send(credentials).expect(200);
+    await remove(admin.id).expect(403);
+    await remove(id).expect(403);
+    await client.post("/api/auth/logout").expect(204);
+    await client.post("/api/auth/login").send(adminCredentials).expect(200);
+    await remove(randomUUID()).expect(403);
+    await remove(admin.id).expect(200);
+  });
+
+  it("mantiene la baja propia desde el panel sin cabecera de administración", async () => {
+    const { app } = await createTestContext();
+    const client = request.agent(app);
+    const credentials = { email: USER_EMAIL, password: USER_PASSWORD };
+    const registered = await client.post("/api/auth/register").send(credentials);
+    await client.post("/api/auth/login").send(credentials).expect(200);
+    await client.delete(`/api/users/${registered.body.user.id}`).expect(200);
+  });
+
   it("registra un usuario sin exponer el hash", async () => {
     const { app } = await createTestContext();
 

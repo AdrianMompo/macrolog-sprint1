@@ -12,6 +12,7 @@ const tableBody = document.querySelector("#users-table-body");
 const pageMessage = document.querySelector("#page-message");
 
 let currentUser = null;
+let listVersion = 0;
 
 const statusLabels = {
   active: "Activo",
@@ -26,6 +27,7 @@ function createCell(text) {
 }
 
 function showMessage(text, type = "error") {
+  if (!currentUser) return;
   pageMessage.textContent = text;
   pageMessage.className =
     type === "success"
@@ -35,6 +37,7 @@ function showMessage(text, type = "error") {
 
 function handleAdminError(error) {
   if (error.status === 401 || error.status === 403) {
+    currentUser = null;
     tableBody.replaceChildren();
     emailElement.textContent = "";
     pageMessage.textContent = "";
@@ -68,10 +71,12 @@ function createUserRow(user) {
   checkButton.disabled = user.status === "deleted";
 
   checkButton.addEventListener("click", async () => {
+    const version = listVersion;
     checkButton.disabled = true;
 
     try {
       const result = await checkUserActive(user.id);
+      if (version !== listVersion || !row.isConnected) return;
 
       showMessage(
         result.active
@@ -110,7 +115,8 @@ function createUserRow(user) {
     deleteButton.disabled = true;
 
     try {
-      await deleteUser(user.id);
+      await deleteUser(user.id, currentUser.id);
+      if (!currentUser) return;
 
       if (user.id === currentUser.id) {
         await logoutUser();
@@ -133,8 +139,10 @@ function createUserRow(user) {
 }
 
 async function loadUsers() {
+  const version = ++listVersion;
   try {
     const result = await getUsers();
+    if (!currentUser || version !== listVersion) return;
     tableBody.replaceChildren();
 
     result.users.forEach((user) => {

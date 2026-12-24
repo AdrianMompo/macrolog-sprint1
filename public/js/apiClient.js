@@ -72,9 +72,10 @@ export function checkUserActive(userId) {
   return apiRequest(`/api/users/${userId}/active`);
 }
 
-export function deleteUser(userId) {
+export function deleteUser(userId, expectedAdminId) {
   return apiRequest(`/api/users/${userId}`, {
-    method: "DELETE"
+    method: "DELETE",
+    headers: expectedAdminId === undefined ? {} : { "X-Expected-Admin-Id": expectedAdminId }
   });
 }
 
