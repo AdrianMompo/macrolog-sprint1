@@ -29,8 +29,11 @@ form.addEventListener("submit", async (event) => {
   submitButton.textContent = "Creando cuenta...";
 
   try {
-    await registerUser(email, password);
-    window.location.replace("/login.html?registered=pending");
+    const { user } = await registerUser(email, password);
+    const destination = user.status === "active"
+      ? "/login.html?registered=active"
+      : "/login.html?registered=pending";
+    window.location.replace(destination);
   } catch (error) {
     message.textContent = error.message;
     message.classList.add("form-message-error");
