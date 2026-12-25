@@ -110,17 +110,17 @@
           <span>Añade una comida para este día con el formulario.</span>
         </div>
         <div id="meals-table-container" class="table-container" hidden>
-          <table class="meal-table">
+          <table class="meal-table" role="table">
             <caption class="visually-hidden">Comidas de la fecha seleccionada</caption>
-            <thead>
-              <tr>
-                <th scope="col">Comida</th>
-                <th scope="col">kcal</th>
-                <th scope="col">Proteínas</th>
-                <th scope="col">Acciones</th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Comida</th>
+                <th role="columnheader" scope="col">kcal</th>
+                <th role="columnheader" scope="col">Proteínas</th>
+                <th role="columnheader" scope="col">Acciones</th>
               </tr>
             </thead>
-            <tbody id="meals-table-body"></tbody>
+            <tbody role="rowgroup" id="meals-table-body"></tbody>
           </table>
         </div>
       </section>

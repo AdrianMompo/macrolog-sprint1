@@ -118,14 +118,24 @@ function renderMeals() {
   tableBody.replaceChildren();
   meals.forEach((meal) => {
     const row = document.createElement("tr");
+    row.setAttribute("role", "row");
     [meal.name, numberFormat.format(meal.calories), `${numberFormat.format(meal.proteinGrams)} g`]
-      .forEach((value) => {
+      .forEach((value, index) => {
         const cell = document.createElement("td");
-        cell.textContent = value;
+        cell.setAttribute("role", "cell");
+        if (index > 0) {
+          const label = document.createElement("span");
+          label.className = "meal-mobile-label";
+          label.setAttribute("aria-hidden", "true");
+          label.textContent = index === 1 ? "kcal" : "Proteínas";
+          cell.append(label);
+        }
+        cell.append(value);
         row.append(cell);
       });
 
     const actionsCell = document.createElement("td");
+    actionsCell.setAttribute("role", "cell");
     const actions = document.createElement("div");
     actions.className = "meal-actions";
     const editButton = document.createElement("button");
@@ -224,6 +234,18 @@ function readMeal() {
   return { name, calories, proteinGrams, mealDate: mealDateInput.value };
 }
 
+function focusMeal(index) {
+  const row = tableBody.rows[Math.min(index, tableBody.rows.length - 1)];
+  (row?.querySelector("button") ?? nameInput).focus();
+}
+
+function restoreMealFocus(index) {
+  // Respeta la navegación realizada mientras se esperaba al servidor.
+  if (!currentUser || document.activeElement !== document.body) return;
+  if (!retryButton.hidden) retryButton.focus();
+  else focusMeal(index);
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser || mutationPending || fields.disabled || !form.reportValidity()) return;
@@ -235,6 +257,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  const editedId = editingId;
   mutationPending = true;
   syncControls();
   showMessage();
@@ -257,11 +280,13 @@ form.addEventListener("submit", async (event) => {
   } finally {
     mutationPending = false;
     syncControls();
+    restoreMealFocus(editingId ? -1 : meals.findIndex((meal) => meal.id === editedId));
   }
 });
 
 async function removeMeal(meal) {
   if (!currentUser || mutationPending || loading || !window.confirm(`¿Eliminar la comida «${meal.name}»?`)) return;
+  const index = meals.indexOf(meal);
   mutationPending = true;
   syncControls();
   showMessage();
@@ -283,6 +308,7 @@ async function removeMeal(meal) {
   } finally {
     mutationPending = false;
     syncControls();
+    restoreMealFocus(index);
   }
 }
 
@@ -292,13 +318,15 @@ selectedDate.addEventListener("change", () => {
   loadMeals();
 });
 cancelButton.addEventListener("click", () => {
+  const index = meals.findIndex((meal) => meal.id === editingId);
   resetForm();
   showMessage();
-  nameInput.focus();
+  focusMeal(index);
 });
-retryButton.addEventListener("click", () => {
+retryButton.addEventListener("click", async () => {
   showMessage();
-  loadMeals();
+  await loadMeals();
+  if (!loading) restoreMealFocus(0);
 });
 
 async function loadDashboard() {

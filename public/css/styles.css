@@ -45,6 +45,7 @@ button:disabled {
 }
 
 .topbar nav {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -275,6 +276,7 @@ h2 {
 }
 
 .user-email {
+  overflow-wrap: anywhere;
   color: #617067;
   font-size: 0.9rem;
 }
@@ -520,5 +522,68 @@ tbody tr:last-child td {
 
   .auth-card {
     padding: 26px 22px;
+  }
+}
+
+.meal-mobile-label {
+  display: none;
+}
+
+#meals-panel {
+  container-type: inline-size;
+}
+
+@container (max-width: 32rem) {
+  .meal-table,
+  .meal-table tbody {
+    display: block;
+  }
+
+  .meal-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .meal-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 18px 24px;
+    border-top: 1px solid #e4ebe6;
+  }
+
+  .meal-table td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .meal-table td:first-child,
+  .meal-table td:last-child {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    font-weight: 650;
+  }
+
+  .meal-mobile-label {
+    display: block;
+    color: #617067;
+    font-size: 0.875rem;
+  }
+
+  .meal-actions button {
+    flex: 1;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .meal-nutrients {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
