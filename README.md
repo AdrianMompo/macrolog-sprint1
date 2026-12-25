@@ -64,6 +64,7 @@ El proyecto incorpora un flujo de confirmación de cuenta mediante **Brevo**, ac
 - Tras el registro, la interfaz usa `user.status` de la respuesta de `POST /api/auth/register`. Si es `active`, invita a iniciar sesión. Si es `pending`, indica que hay que revisar el correo y muestra el reenvío. El parámetro `registered` solo controla el aviso y no autentica al usuario.
 - Los enlaces utilizan tokens aleatorios de un solo uso, almacenados como hash y con caducidad de 24 horas.
 - Se pueden solicitar nuevos enlaces mediante un endpoint específico, protegido frente a solicitudes excesivas.
+- Si se abre otro enlace en la misma pestaña de confirmación, la página procesa el nuevo fragmento, lo retira de la URL y solo muestra el resultado del último intento.
 - En desarrollo se puede desactivar explícitamente la confirmación; en producción la configuración exige tenerla activada.
 
 ### Administración de usuarios
