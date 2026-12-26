@@ -42,6 +42,7 @@ let editingId = null;
 let mutationPending = false;
 let loading = false;
 let loadVersion = 0;
+let retryFocus = { index: 0 };
 
 function localToday() {
   const today = new Date();
@@ -239,11 +240,15 @@ function focusMeal(index) {
   (row?.querySelector("button") ?? nameInput).focus();
 }
 
-function restoreMealFocus(index) {
+function restoreMealFocus(target) {
+  // La fila editada puede cambiar de posición al cambiar de fecha.
+  if (!retryButton.hidden) retryFocus = target;
+
   // Respeta la navegación realizada mientras se esperaba al servidor.
   if (!currentUser || document.activeElement !== document.body) return;
   if (!retryButton.hidden) retryButton.focus();
-  else focusMeal(index);
+  else if (target.id) focusMeal(meals.findIndex((meal) => meal.id === target.id));
+  else focusMeal(target.index);
 }
 
 form.addEventListener("submit", async (event) => {
@@ -280,7 +285,7 @@ form.addEventListener("submit", async (event) => {
   } finally {
     mutationPending = false;
     syncControls();
-    restoreMealFocus(editingId ? -1 : meals.findIndex((meal) => meal.id === editedId));
+    restoreMealFocus(editedId && !editingId ? { id: editedId } : { index: -1 });
   }
 });
 
@@ -308,11 +313,12 @@ async function removeMeal(meal) {
   } finally {
     mutationPending = false;
     syncControls();
-    restoreMealFocus(index);
+    restoreMealFocus({ index });
   }
 }
 
 selectedDate.addEventListener("change", () => {
+  retryFocus = { index: 0 };
   resetForm();
   showMessage();
   loadMeals();
@@ -325,8 +331,10 @@ cancelButton.addEventListener("click", () => {
 });
 retryButton.addEventListener("click", async () => {
   showMessage();
-  await loadMeals();
-  if (!loading) restoreMealFocus(0);
+  const request = loadMeals();
+  const version = loadVersion;
+  await request;
+  if (version === loadVersion) restoreMealFocus(retryFocus);
 });
 
 async function loadDashboard() {

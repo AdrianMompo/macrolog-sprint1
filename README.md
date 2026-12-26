@@ -47,7 +47,7 @@ El objetivo es ofrecer una base sencilla y extensible: el usuario introduce los 
 - **Eliminación:** permite borrar una comida con confirmación previa.
 - **Validación de datos:** comprueba los campos antes de guardar y vuelve a consultar el listado después de cada modificación.
 
-En paneles estrechos, cada comida muestra sus nutrientes y acciones en varias líneas. Con teclado, al crear una comida el foco vuelve al nombre. Al guardar o cancelar una edición vuelve a la fila correspondiente. Tras borrar, pasa a la fila siguiente, a la anterior si era la última o al formulario si el día queda vacío.
+En paneles estrechos, cada comida muestra sus nutrientes y acciones en varias líneas. Con teclado, al crear una comida el foco vuelve al nombre. Al guardar o cancelar una edición vuelve a la fila correspondiente. Tras borrar, pasa a la fila siguiente, a la anterior si era la última o al formulario si el día queda vacío. Si falla la recarga, «Reintentar carga» conserva ese destino. Si el usuario ha desplazado el foco a otro control durante la espera, se respeta su elección.
 
 ### Cuentas y sesiones
 
