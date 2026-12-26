@@ -1,3 +1,4 @@
+import { createFormFeedback } from "./formFeedback.js";
 import { loginUser, resendConfirmation } from "./apiClient.js";
 import {
   destinationForUser,
@@ -6,6 +7,7 @@ import {
 
 const form = document.querySelector("#login-form");
 const message = document.querySelector("#form-message");
+const feedback = createFormFeedback(message);
 const successMessage =
   document.querySelector("#success-message");
 const submitButton = document.querySelector("#submit-button");
@@ -29,8 +31,8 @@ form.addEventListener("submit", async (event) => {
   const email = formData.get("email");
   const password = formData.get("password");
 
-  message.textContent = "";
-  message.className = "form-message";
+  feedback.clear();
+  const origin = document.activeElement;
   submitButton.disabled = true;
   submitButton.textContent = "Iniciando sesión...";
 
@@ -41,8 +43,8 @@ form.addEventListener("submit", async (event) => {
     if (error.code === "ACCOUNT_PENDING") {
       resendButton.classList.remove("hidden");
     }
-    message.textContent = error.message;
-    message.classList.add("form-message-error");
+    const field = error.code === "INVALID_CREDENTIALS" ? form.elements.password : null;
+    feedback.showRequestError(error, field, origin);
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = "Iniciar sesión";
@@ -53,8 +55,7 @@ resendButton.addEventListener("click", async () => {
   if (resendButton.disabled || !emailInput.reportValidity()) return;
 
   resendButton.disabled = true;
-  message.textContent = "";
-  message.className = "form-message";
+  feedback.clear();
 
   try {
     const result = await resendConfirmation(emailInput.value);
@@ -69,3 +70,5 @@ resendButton.addEventListener("click", async () => {
     resendButton.disabled = false;
   }
 });
+
+form.addEventListener("input", feedback.onInput);
