@@ -55,6 +55,7 @@ El objetivo es ofrecer una base sencilla y extensible: el usuario introduce los 
 - Contraseñas almacenadas mediante hash con bcrypt.
 - Sesiones persistidas en PostgreSQL.
 - Estados de cuenta diferenciados: pendiente, activa y eliminada.
+- Los formularios asocian los errores de registro al campo que requiere corrección. Si falla el acceso por credenciales incorrectas, el aviso sigue siendo genérico y el foco vuelve a la contraseña salvo que el usuario haya navegado a otro control. Los avisos de solicitudes anteriores se descartan al editar los datos o iniciar otra acción. Si falla la conexión y se pierde el foco, se recupera el botón para reintentar.
 
 ### Confirmación de correo
 
