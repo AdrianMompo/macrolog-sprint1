@@ -44,3 +44,39 @@ it("mantiene genérico el error de acceso y respeta el foco desplazado", () => {
   feedback.showRequestError(error, password, {});
   expect(password.focus).toHaveBeenCalledOnce();
 });
+
+it("descarta avisos anteriores al editar o iniciar otra acción", () => {
+  const feedback = createFormFeedback({ classList: { add: vi.fn() } });
+  const login = input("submit");
+  const resend = input("button");
+  const first = feedback.beginRequest(login);
+  expect(first.isCurrent()).toBe(true);
+  feedback.onInput({ target: input("email") });
+  expect(first.isCurrent()).toBe(false);
+  first.finish();
+
+  const second = feedback.beginRequest(login);
+  const third = feedback.beginRequest(resend);
+  expect(second.isCurrent()).toBe(false);
+  expect(third.isCurrent()).toBe(true);
+  second.finish();
+  expect(login.disabled).toBe(false);
+  expect(resend.disabled).toBe(true);
+  third.finish();
+});
+
+it("recupera el botón tras un fallo de red sin quitar el foco de otro control", () => {
+  const message = { classList: { add: vi.fn() } };
+  const feedback = createFormFeedback(message);
+  const button = input("submit");
+  const body = {};
+  vi.stubGlobal("document", { activeElement: body, body });
+  for (const active of [body, input("email")]) {
+    const request = feedback.beginRequest(button);
+    document.activeElement = active;
+    feedback.showRequestError(new Error("network"), null, button);
+    request.finish();
+    expect(button.disabled).toBe(false);
+    expect(button.focus).toHaveBeenCalledOnce();
+  }
+});

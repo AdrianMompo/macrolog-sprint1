@@ -31,43 +31,44 @@ form.addEventListener("submit", async (event) => {
   const email = formData.get("email");
   const password = formData.get("password");
 
-  feedback.clear();
   const origin = document.activeElement;
-  submitButton.disabled = true;
+  const request = feedback.beginRequest(submitButton);
   submitButton.textContent = "Iniciando sesión...";
 
   try {
     const result = await loginUser(email, password);
     window.location.replace(destinationForUser(result.user));
   } catch (error) {
+    if (!request.isCurrent()) return;
     if (error.code === "ACCOUNT_PENDING") {
       resendButton.classList.remove("hidden");
     }
     const field = error.code === "INVALID_CREDENTIALS" ? form.elements.password : null;
     feedback.showRequestError(error, field, origin);
   } finally {
-    submitButton.disabled = false;
     submitButton.textContent = "Iniciar sesión";
+    request.finish();
   }
 });
 
 resendButton.addEventListener("click", async () => {
   if (resendButton.disabled || !emailInput.reportValidity()) return;
 
-  resendButton.disabled = true;
-  feedback.clear();
+  const request = feedback.beginRequest(resendButton);
 
   try {
     const result = await resendConfirmation(emailInput.value);
+    if (!request.isCurrent()) return;
     message.textContent = result.message;
     message.classList.add("form-message-success");
   } catch (error) {
+    if (!request.isCurrent()) return;
     message.textContent = error.status === 429
       ? "Demasiadas solicitudes. Inténtalo de nuevo más tarde."
       : "No se ha podido solicitar el correo de confirmación. Inténtalo de nuevo más tarde.";
     message.classList.add("form-message-error");
   } finally {
-    resendButton.disabled = false;
+    request.finish();
   }
 });
 

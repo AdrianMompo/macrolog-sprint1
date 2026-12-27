@@ -1,5 +1,22 @@
 export function createFormFeedback(message) {
   let field = null;
+  let revision = 0;
+
+  function beginRequest(button) {
+    clear();
+    button.disabled = true;
+    const current = ++revision;
+    const isCurrent = () => current === revision;
+
+    function finish() {
+      button.disabled = false;
+      if (isCurrent() && message.textContent && !field && document.activeElement === document.body) {
+        button.focus();
+      }
+    }
+
+    return { isCurrent, finish };
+  }
 
   function clear() {
     field?.removeAttribute("aria-invalid");
@@ -30,6 +47,7 @@ export function createFormFeedback(message) {
   }
 
   function onInput(event) {
+    revision++;
     if (!field) return;
     const passwordChanged = field.type === "password" && event.target.type === "password";
     if (event.target === field || passwordChanged || !field.hasAttribute("aria-invalid")) {
@@ -37,5 +55,5 @@ export function createFormFeedback(message) {
     }
   }
 
-  return { clear, showError, showRequestError, onInput };
+  return { beginRequest, showError, showRequestError, onInput };
 }

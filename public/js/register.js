@@ -18,21 +18,20 @@ form.addEventListener("submit", async (event) => {
   const passwordConfirmation =
     formData.get("passwordConfirmation");
 
-  feedback.clear();
-
   if (password !== passwordConfirmation) {
     feedback.showError("Las contraseñas no coinciden.", form.elements.passwordConfirmation);
     return;
   }
 
   const origin = document.activeElement;
-  submitButton.disabled = true;
+  const request = feedback.beginRequest(submitButton);
   submitButton.textContent = "Creando cuenta...";
 
   try {
     await registerUser(email, password);
     window.location.replace("/login.html?registered=pending");
   } catch (error) {
+    if (!request.isCurrent()) return;
     const field = {
       INVALID_EMAIL: form.elements.email,
       EMAIL_ALREADY_EXISTS: form.elements.email,
@@ -40,8 +39,8 @@ form.addEventListener("submit", async (event) => {
     }[error.code];
     feedback.showRequestError(error, field, origin);
   } finally {
-    submitButton.disabled = false;
     submitButton.textContent = "Crear cuenta";
+    request.finish();
   }
 });
 
