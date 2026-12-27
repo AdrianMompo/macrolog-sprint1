@@ -1,4 +1,4 @@
-import { getSession } from "./apiClient.js";
+import { bindSessionAccount, getSession } from "./apiClient.js";
 
 export function destinationForUser(user) {
   return user.role === "admin"
@@ -32,6 +32,7 @@ export async function requireUser(requiredRole = null) {
       return null;
     }
 
+    bindSessionAccount(session.user.id);
     return session.user;
   } catch {
     window.location.replace("/login.html");

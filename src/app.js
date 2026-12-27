@@ -9,6 +9,7 @@ import pruebaRoutes from "./api/prueba.routes.js";
 import { createAuthRouter } from "./api/auth.routes.js";
 import { createUsersRouter } from "./api/users.routes.js";
 import { createMealsRouter } from "./api/meals.routes.js";
+import { checkSessionAccount } from "./middleware/auth.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { AppError } from "./utils/appError.js";
 
@@ -56,6 +57,7 @@ export function createApp({
   }
 
   app.use(session(sessionOptions));
+  app.use(["/api/meals", "/api/users", "/api/auth/logout"], checkSessionAccount);
 
   app.use("/api/health", healthRoutes);
   app.use("/api/prueba", pruebaRoutes);

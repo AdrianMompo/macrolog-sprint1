@@ -199,6 +199,8 @@ La API utiliza JSON y está organizada bajo el prefijo `/api`.
 
 La confirmación de cuenta depende de `REQUIRE_EMAIL_CONFIRMATION`. Si está desactivada, el registro activa directamente la cuenta; si está activada, la cuenta debe confirmarse antes de iniciar sesión.
 
+El panel y Administración envían `X-Expected-User-Id` con la cuenta que abrió la página. Si otra pestaña cambia de cuenta, las peticiones a comidas, usuarios o cierre de sesión reciben `409 SESSION_ACCOUNT_CHANGED` antes de ejecutar la operación. La página vuelve al inicio con un aviso. La cabecera es opcional por compatibilidad y nunca concede permisos. La identidad y el rol se siguen comprobando en el servidor.
+
 ### Usuarios
 
 | Método | Endpoint | Acceso | Descripción |

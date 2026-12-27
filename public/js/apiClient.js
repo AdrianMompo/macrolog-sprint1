@@ -1,10 +1,18 @@
+// Cada documento conserva la cuenta con la que se abrió, sin compartirla entre pestañas.
+let expectedUserId;
+
+export function bindSessionAccount(userId) {
+  expectedUserId = userId;
+}
+
 async function apiRequest(path, options = {}) {
   const requestOptions = {
     credentials: "same-origin",
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers
+      ...options.headers,
+      ...(expectedUserId ? { "X-Expected-User-Id": expectedUserId } : {})
     }
   };
 
@@ -23,6 +31,9 @@ async function apiRequest(path, options = {}) {
     error.code = data?.error?.code ?? "UNKNOWN_ERROR";
     error.status = response.status;
 
+    if (error.code === "SESSION_ACCOUNT_CHANGED") {
+      window.location.replace("/?session=changed");
+    }
     throw error;
   }
 
