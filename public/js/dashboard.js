@@ -311,6 +311,7 @@ async function loadDashboard() {
   }
 
   emailElement.textContent = currentUser.email;
+  logoutButton.disabled = false;
 
   if (currentUser.role === "admin") {
     adminLink.classList.remove("hidden");
