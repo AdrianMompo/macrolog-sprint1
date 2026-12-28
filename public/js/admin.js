@@ -139,6 +139,7 @@ async function loadAdminPage() {
   }
 
   emailElement.textContent = currentUser.email;
+  logoutButton.disabled = false;
   await loadUsers();
 }
 

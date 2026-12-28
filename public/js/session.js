@@ -19,6 +19,14 @@ export async function redirectIfAuthenticated() {
 }
 
 export async function requireUser(requiredRole = null) {
+  // El historial puede restaurar una página privada sin repetir su carga inicial.
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) document.body.hidden = true;
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
+
   try {
     const session = await getSession();
 

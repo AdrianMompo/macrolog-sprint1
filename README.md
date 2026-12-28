@@ -201,6 +201,8 @@ La confirmación de cuenta depende de `REQUIRE_EMAIL_CONFIRMATION`. Si está des
 
 El panel y Administración envían `X-Expected-User-Id` con la cuenta que abrió la página. Si otra pestaña cambia de cuenta, las peticiones a comidas, usuarios o cierre de sesión reciben `409 SESSION_ACCOUNT_CHANGED` antes de ejecutar la operación. La página vuelve al inicio con un aviso. La cabecera es opcional por compatibilidad y nunca concede permisos. La identidad y el rol se siguen comprobando en el servidor.
 
+El cierre de sesión permanece deshabilitado hasta verificar la cuenta de la página. Si el navegador conserva el panel o Administración en la caché de navegación, la página oculta su contenido al salir y vuelve a cargar la sesión al restaurarse.
+
 ### Usuarios
 
 | Método | Endpoint | Acceso | Descripción |
