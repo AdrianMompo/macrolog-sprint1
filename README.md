@@ -47,22 +47,28 @@ El objetivo es ofrecer una base sencilla y extensible: el usuario introduce los 
 - **Eliminación:** permite borrar una comida con confirmación previa.
 - **Validación de datos:** comprueba los campos antes de guardar y vuelve a consultar el listado después de cada modificación.
 
+En paneles estrechos, cada comida muestra sus nutrientes y acciones en varias líneas. Con teclado, al crear una comida el foco vuelve al nombre. Al guardar o cancelar una edición vuelve a la fila correspondiente. Tras borrar, pasa a la fila siguiente, a la anterior si era la última o al formulario si el día queda vacío. Si falla la recarga, «Reintentar carga» conserva ese destino. Si el usuario ha desplazado el foco a otro control durante la espera, se respeta su elección.
+
 ### Cuentas y sesiones
 
 - Registro con correo electrónico y contraseña.
 - Inicio y cierre de sesión.
+- Acceso opcional con Google mediante OAuth 2.0 y OpenID Connect (RF-04).
 - Consulta del estado de la sesión actual.
 - Contraseñas almacenadas mediante hash con bcrypt.
 - Sesiones persistidas en PostgreSQL.
 - Estados de cuenta diferenciados: pendiente, activa y eliminada.
+- Los formularios asocian los errores de registro al campo que requiere corrección. Si falla el acceso por credenciales incorrectas, el aviso sigue siendo genérico y el foco vuelve a la contraseña salvo que el usuario haya navegado a otro control. Los avisos de solicitudes anteriores se descartan al editar los datos o iniciar otra acción. Si falla la conexión y se pierde el foco, se recupera el botón para reintentar.
 
 ### Confirmación de correo
 
 El proyecto incorpora un flujo de confirmación de cuenta mediante **Brevo**, activable mediante configuración:
 
 - Cuando está habilitado, el registro crea una cuenta pendiente y envía un enlace de confirmación.
+- Tras el registro, la interfaz usa `user.status` de la respuesta de `POST /api/auth/register`. Si es `active`, invita a iniciar sesión. Si es `pending`, indica que hay que revisar el correo y muestra el reenvío. El parámetro `registered` solo controla el aviso y no autentica al usuario.
 - Los enlaces utilizan tokens aleatorios de un solo uso, almacenados como hash y con caducidad de 24 horas.
 - Se pueden solicitar nuevos enlaces mediante un endpoint específico, protegido frente a solicitudes excesivas.
+- Si se abre otro enlace en la misma pestaña de confirmación, la página procesa el nuevo fragmento, lo retira de la URL y solo muestra el resultado del último intento.
 - En desarrollo se puede desactivar explícitamente la confirmación; en producción la configuración exige tenerla activada.
 
 ### Administración de usuarios
@@ -87,6 +93,7 @@ La baja de una cuenta se registra mediante una marca de eliminación (`deleted_a
 | **node-postgres (pg)** | Conexión y consultas parametrizadas a PostgreSQL. |
 | **express-session** | Gestión de sesiones de usuario. |
 | **connect-pg-simple** | Almacenamiento de sesiones en PostgreSQL. |
+| **openid-client** | Autorización con PKCE y validación de la identidad de Google. |
 | **bcryptjs** | Hash y verificación de contraseñas. |
 | **Brevo API** | Envío de correos de confirmación cuando está habilitado. |
 | **Helmet** | Cabeceras HTTP de seguridad. |
@@ -193,11 +200,18 @@ La API utiliza JSON y está organizada bajo el prefijo `/api`.
 | POST | `/api/auth/register` | Público | Registra una cuenta. |
 | POST | `/api/auth/confirm` | Público | Confirma una cuenta mediante el token recibido por correo. |
 | POST | `/api/auth/resend-confirmation` | Público | Solicita el reenvío del enlace de confirmación. |
+| GET | `/api/auth/providers` | Público | Indica si Google está habilitado. |
+| GET | `/api/auth/google` | Público, si está habilitado | Inicia la autorización. |
+| GET | `/api/auth/google/callback` | Retorno de Google | Valida la identidad y abre la sesión o vuelve al formulario. |
 | POST | `/api/auth/login` | Público | Comprueba las credenciales e inicia la sesión. |
 | GET | `/api/auth/session` | Público | Devuelve si existe una sesión autenticada y los datos públicos del usuario. |
 | POST | `/api/auth/logout` | Público (si existe una sesión) | Destruye la sesión actual y elimina la cookie. |
 
 La confirmación de cuenta depende de `REQUIRE_EMAIL_CONFIRMATION`. Si está desactivada, el registro activa directamente la cuenta; si está activada, la cuenta debe confirmarse antes de iniciar sesión.
+
+El panel y Administración envían `X-Expected-User-Id` con la cuenta que abrió la página. Si otra pestaña cambia de cuenta, las peticiones a comidas, usuarios o cierre de sesión reciben `409 SESSION_ACCOUNT_CHANGED` antes de ejecutar la operación. La página vuelve al inicio con un aviso. La cabecera es opcional por compatibilidad y nunca concede permisos. La identidad y el rol se siguen comprobando en el servidor.
+
+El cierre de sesión permanece deshabilitado hasta verificar la cuenta de la página. Si el navegador conserva el panel o Administración en la caché de navegación, la página oculta su contenido al salir y vuelve a cargar la sesión al restaurarse.
 
 ### Usuarios
 
@@ -207,16 +221,26 @@ La confirmación de cuenta depende de `REQUIRE_EMAIL_CONFIRMATION`. Si está des
 | GET | `/api/users/:id/active` | Administrador | Comprueba si una cuenta está activa. |
 | DELETE | `/api/users/:id` | Administrador o propietario | Da de baja la cuenta indicada. |
 
+En Administración, cada botón de comprobación y baja incluye el correo de su fila en el nombre accesible. Si la sesión cambia en otra pestaña, la siguiente petición que reciba un 401 o 403 retira la lista y los datos de la cabecera. Un 401 lleva al inicio de sesión y un 403 al panel de usuario.
+
+Al dar de baja desde Administración, el cliente envía `X-Expected-Admin-Id` con el identificador de quien abrió el listado. El servidor exige que la sesión siga siendo de ese administrador. La cabecera solo restringe la operación y nunca concede permisos. Sin ella se conserva el contrato de baja propia o por administrador. El listado descarta resultados anteriores a su última actualización para evitar mostrar como activa una cuenta recién eliminada.
+
 ### Comidas
 
 Todas las rutas de comidas requieren una sesión autenticada.
 
 | Método | Endpoint | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/api/meals?date=YYYY-MM-DD` | Usuario autenticado | Lista las comidas del usuario para una fecha. |
+| GET | `/api/meals?date=YYYY-MM-DD` | Usuario autenticado | Devuelve las comidas del usuario y sus totales diarios. |
 | POST | `/api/meals` | Usuario autenticado | Registra una comida. |
 | PATCH | `/api/meals/:id` | Usuario autenticado | Modifica una comida propia. |
 | DELETE | `/api/meals/:id` | Usuario autenticado | Elimina una comida propia. |
+
+La consulta conserva el array `meals` y añade `totals`. El servicio calcula las calorías y las proteínas sobre el mismo listado, sumando las proteínas en centésimas de gramo. Los totales son números salvo cuando las calorías o las centésimas superan el rango entero seguro de JavaScript o la conversión a gramos pierde precisión. En ese caso solo el campo afectado se devuelve como cadena decimal exacta (por ejemplo, `"80000000000000.01"`). El panel formatea ambos tipos directamente con `Intl.NumberFormat`. Para un día sin comidas la respuesta es:
+
+```json
+{ "meals": [], "totals": { "calories": 0, "proteinGrams": 0 } }
+```
 
 Ejemplo del cuerpo para crear una comida:
 
@@ -351,13 +375,28 @@ Las variables disponibles se definen en `.env.example`.
 | `BREVO_API_KEY` | Si se activa la confirmación | Clave de API de Brevo. |
 | `BREVO_SENDER_EMAIL` | Si se activa la confirmación | Dirección remitente verificada en Brevo. |
 | `BREVO_SENDER_NAME` | Si se activa la confirmación | Nombre del remitente; por ejemplo, `MacroLog`. |
-| `APP_BASE_URL` | Si se activa la confirmación | URL base de la aplicación para construir los enlaces de confirmación. |
+| `APP_BASE_URL` | Con confirmación o Google | Origen de la aplicación para los enlaces y el retorno de OAuth. |
+| `GOOGLE_CLIENT_ID` | Con Google | ID de cliente web. |
+| `GOOGLE_CLIENT_SECRET` | Con Google | Secreto del cliente, solo en el servidor. |
 
 Para generar un secreto de sesión aleatorio desde Node.js:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
+
+### Activar el acceso con Google (RF-04)
+
+Sin las dos credenciales de Google el acceso local sigue disponible. Si se configura solo una, el servidor rechaza la configuración. Para habilitar Google, crea un cliente web de [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), configura ambas variables y registra el retorno exacto de cada entorno.
+
+- En desarrollo con `APP_BASE_URL=http://localhost:3000`, registra `http://localhost:3000/api/auth/google/callback`. Usa el mismo origen al entrar.
+- En un entorno público usa el origen HTTPS sin rutas y añade `/api/auth/google/callback` al registrar el retorno. Por ejemplo, `https://app.example/api/auth/google/callback` es un marcador de posición.
+
+El servidor solicita solo `openid email`. Guarda el estado, el verificador PKCE y el nonce en la sesión durante un intento válido por diez minutos. Si se inicia el acceso en varias pestañas, solo sigue vigente el último intento. Un retorno anterior no lo cancela. El servidor rechaza respuestas que incluyan a la vez un código y un error. Comprueba la firma y las declaraciones del ID token. Tras el acceso regenera la sesión y descarta los tokens del proveedor. Evita registrar la consulta del callback también en el proxy.
+
+Al inicializar PostgreSQL se añade la columna opcional y única `users.google_sub`. Las cuentas locales conservan el valor nulo. La primera entrada con correo verificado crea un usuario confirmado de rol `user`, sin contraseña local (`!` marca el acceso local deshabilitado). No envía correo de Brevo. Las siguientes entradas requieren el mismo identificador y correo. Se rechazan las bajas y las coincidencias con otras cuentas, incluidas las de administración. No hay vinculación automática.
+
+Ejecuta `npm test -- tests/googleLogin.test.js` para probar con un emisor simulado y firmas locales. La comprobación con el proveedor real requiere un cliente configurado y una cuenta de prueba autorizada.
 
 ### Activar la confirmación de correo
 

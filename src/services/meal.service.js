@@ -81,6 +81,21 @@ function mealNotFound() {
   return new AppError("Comida no encontrada", 404, "MEAL_NOT_FOUND");
 }
 
+// Los gramos validados tienen como máximo dos decimales. Multiplicar un
+// Number grande por 100 puede alterar la última cifra antes de sumar.
+function toProteinCents(grams) {
+  const [whole, fraction = ""] = String(grams).split(".");
+  return BigInt(whole + fraction.padEnd(2, "0"));
+}
+
+function serializeProtein(cents) {
+  const decimal = `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
+  const grams = Number(decimal);
+  return cents <= Number.MAX_SAFE_INTEGER && toProteinCents(grams) === cents
+    ? grams
+    : decimal;
+}
+
 export class MealService {
   constructor(mealRepository, userService) {
     this.mealRepository = mealRepository;
@@ -103,6 +118,23 @@ export class MealService {
   async listByDate(userId, date) {
     await this.userService.findActiveActor(userId);
     return this.mealRepository.findByDate(userId, validateDate(date));
+  }
+
+  async getDailySummary(userId, date) {
+    const meals = await this.listByDate(userId, date);
+    let calories = 0n;
+    let proteinCents = 0n;
+    for (const meal of meals) {
+      calories += BigInt(meal.calories);
+      proteinCents += toProteinCents(meal.proteinGrams);
+    }
+    return {
+      meals,
+      totals: {
+        calories: calories <= Number.MAX_SAFE_INTEGER ? Number(calories) : String(calories),
+        proteinGrams: serializeProtein(proteinCents)
+      }
+    };
   }
 
   async update(userId, id, data) {

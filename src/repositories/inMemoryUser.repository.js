@@ -33,8 +33,16 @@ export class InMemoryUserRepository {
     if (this.users.some((existing) => existing.email === storedUser.email)) {
       throw duplicateConfirmationValue("users_email_key");
     }
+    if (storedUser.googleSub && this.users.some((user) => user.googleSub === storedUser.googleSub)) {
+      throw duplicateConfirmationValue("users_google_sub_key");
+    }
     this.users.push(storedUser);
     return { ...storedUser };
+  }
+
+  async findByGoogleSubject(subject) {
+    const user = this.users.find((item) => item.googleSub === subject);
+    return user ? { ...user } : null;
   }
 
   async findById(id) {
