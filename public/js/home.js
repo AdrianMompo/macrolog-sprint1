@@ -1,5 +1,9 @@
 import { getHealthStatus } from "./apiClient.js";
 
+if (new URLSearchParams(window.location.search).get("session") === "changed") {
+  document.querySelector("#session-notice").hidden = false;
+}
+
 const statusElement = document.querySelector("#api-status");
 
 async function showServerStatus() {

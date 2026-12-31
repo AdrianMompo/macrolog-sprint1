@@ -9,6 +9,7 @@ import pruebaRoutes from "./api/prueba.routes.js";
 import { createAuthRouter } from "./api/auth.routes.js";
 import { createUsersRouter } from "./api/users.routes.js";
 import { createMealsRouter } from "./api/meals.routes.js";
+import { checkSessionAccount } from "./middleware/auth.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { AppError } from "./utils/appError.js";
 
@@ -17,6 +18,7 @@ const currentDirectory = path.dirname(currentFile);
 const publicDirectory = path.join(currentDirectory, "..", "public");
 
 export function createApp({
+  googleLogin,
   userService,
   mealService,
   sessionSecret,
@@ -34,7 +36,8 @@ export function createApp({
   }
 
   app.use(helmet());
-  app.use(morgan("dev"));
+  // Los parámetros de retorno de OAuth contienen códigos de un solo uso.
+  app.use(morgan("dev", { skip: (request) => /^\/api\/auth\/google/i.test(request.originalUrl) }));
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
 
@@ -56,10 +59,11 @@ export function createApp({
   }
 
   app.use(session(sessionOptions));
+  app.use(["/api/meals", "/api/users", "/api/auth/logout"], checkSessionAccount);
 
   app.use("/api/health", healthRoutes);
   app.use("/api/prueba", pruebaRoutes);
-  app.use("/api/auth", createAuthRouter({ userService }));
+  app.use("/api/auth", createAuthRouter({ userService, googleLogin }));
   app.use("/api/users", createUsersRouter({ userService }));
   app.use("/api/meals", createMealsRouter({ mealService }));
   app.use(express.static(publicDirectory));

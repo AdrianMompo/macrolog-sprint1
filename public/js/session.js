@@ -1,4 +1,4 @@
-import { getSession } from "./apiClient.js";
+import { bindSessionAccount, getSession } from "./apiClient.js";
 
 export function destinationForUser(user) {
   return user.role === "admin"
@@ -19,6 +19,14 @@ export async function redirectIfAuthenticated() {
 }
 
 export async function requireUser(requiredRole = null) {
+  // El historial puede restaurar una página privada sin repetir su carga inicial.
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted) document.body.hidden = true;
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
+
   try {
     const session = await getSession();
 
@@ -32,6 +40,7 @@ export async function requireUser(requiredRole = null) {
       return null;
     }
 
+    bindSessionAccount(session.user.id);
     return session.user;
   } catch {
     window.location.replace("/login.html");

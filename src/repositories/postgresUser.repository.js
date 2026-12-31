@@ -102,9 +102,10 @@ export class PostgresUserRepository {
           confirmed,
           deleted_at,
           created_at,
-          updated_at
+          updated_at,
+          google_sub
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         RETURNING ${SELECT_COLUMNS}
       `,
       [
@@ -115,10 +116,18 @@ export class PostgresUserRepository {
         user.confirmed,
         user.deletedAt,
         user.createdAt,
-        user.updatedAt
+        user.updatedAt,
+        user.googleSub ?? null
       ]
     );
 
+    return mapUser(result.rows[0]);
+  }
+
+  async findByGoogleSubject(subject) {
+    const result = await this.pool.query(
+      `SELECT ${SELECT_COLUMNS} FROM users WHERE google_sub = $1`, [subject]
+    );
     return mapUser(result.rows[0]);
   }
 

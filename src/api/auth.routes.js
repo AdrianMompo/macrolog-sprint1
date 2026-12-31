@@ -45,9 +45,53 @@ function destroySession(request) {
   });
 }
 
-export function createAuthRouter({ userService }) {
+async function startSession(request, user) {
+  await regenerateSession(request);
+  request.session.userId = user.id;
+  request.session.email = user.email;
+  request.session.role = user.role;
+  await saveSession(request);
+}
+
+export function createAuthRouter({ userService, googleLogin }) {
   const router = Router();
   const resendRateLimiter = createResendRateLimiter();
+
+  router.get("/providers", (request, response) => {
+    response.set("Cache-Control", "no-store").json({ google: Boolean(googleLogin) });
+  });
+
+  if (googleLogin) {
+    router.get("/google", async (request, response) => {
+      response.set("Cache-Control", "no-store");
+      if (request.session.userId) return response.redirect("/login.html");
+      const { url, attempt } = await googleLogin.begin();
+      request.session.googleAttempt = attempt;
+      await saveSession(request);
+      response.redirect(url);
+    });
+
+    router.get("/google/callback", async (request, response) => {
+      response.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+      if (request.session.userId) return response.redirect("/login.html");
+      const attempt = request.session.googleAttempt;
+      // Un retorno antiguo no debe consumir el intento de otra pestaña.
+      if (!attempt || attempt.state !== request.query.state) {
+        return response.redirect("/login.html?google=failed");
+      }
+      delete request.session.googleAttempt;
+      try {
+        await saveSession(request);
+        const identity = await googleLogin.finish(attempt, request.query);
+        if (!identity) return response.redirect("/login.html?google=cancelled");
+        const user = await userService.authenticateGoogle(identity);
+        await startSession(request, user);
+        response.redirect("/dashboard.html");
+      } catch {
+        response.redirect("/login.html?google=failed");
+      }
+    });
+  }
 
   router.post(
     "/register",
@@ -96,13 +140,7 @@ export function createAuthRouter({ userService }) {
         password: body.password
       });
 
-      await regenerateSession(request);
-
-      request.session.userId = user.id;
-      request.session.email = user.email;
-      request.session.role = user.role;
-
-      await saveSession(request);
+      await startSession(request, user);
 
       logger.info("user.logged_in", {
         userId: user.id,
